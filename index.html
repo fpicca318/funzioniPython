@@ -1,0 +1,1402 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulatore Funzioni Python</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout a 4 colonne: esempio e dati | codice (editor) | esecuzione passo passo | memoria e console.
+   Colori = flusso dei dati: blu = entra nella funzione (parametri), ambra = esce dalla funzione (return). */
+:root{
+  --bg:#F2F4F8; --surface:#FFFFFF; --surface2:#E8ECF4; --ink:#161B27; --muted:#566075; --line:#D5DBE6;
+  --arg:#2255D0; --arg-soft:#E2EAFC; --ret:#A85F00; --ret-soft:#FBEBCB; --err:#C42B3F; --err-soft:#FADDE1; --ok:#1B7F4B; --ok-soft:#DDF3E6;
+  --code:#F7F8FB; --hi:#FFF0B3; --kw:#7A3FB8; --str:#1F7A4A; --com:#7B8497; --bi:#1F5FBF; --num:#A8520A;
+  --term:#161B27; --term-ink:#E7EAF2; --term-prompt:#8DB4FF; --term-dim:#8B95AA;
+  --f-head:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif;
+  --f-code:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F131B; --surface:#171C27; --surface2:#212839; --ink:#E7EAF2; --muted:#98A2B8; --line:#2C3446;
+    --arg:#86A8FF; --arg-soft:#1D2B52; --ret:#F0B24A; --ret-soft:#3A2D12; --err:#FF7B8C; --err-soft:#3E1B22; --ok:#6FD39B; --ok-soft:#163626;
+    --code:#12161F; --hi:#4A4320; --kw:#C39BFF; --str:#7FD6A3; --com:#7E889D; --bi:#8DB4FF; --num:#F0A36B;
+    --term:#0A0D13; --term-ink:#E7EAF2; --term-prompt:#8DB4FF; --term-dim:#7E889D;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F131B; --surface:#171C27; --surface2:#212839; --ink:#E7EAF2; --muted:#98A2B8; --line:#2C3446;
+  --arg:#86A8FF; --arg-soft:#1D2B52; --ret:#F0B24A; --ret-soft:#3A2D12; --err:#FF7B8C; --err-soft:#3E1B22; --ok:#6FD39B; --ok-soft:#163626;
+  --code:#12161F; --hi:#4A4320; --kw:#C39BFF; --str:#7FD6A3; --com:#7E889D; --bi:#8DB4FF; --num:#F0A36B;
+  --term:#0A0D13; --term-ink:#E7EAF2; --term-prompt:#8DB4FF; --term-dim:#7E889D;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1680px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--f-head);margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.02;letter-spacing:-.03em;font-weight:700}
+h1 .hl2{background:linear-gradient(90deg,var(--arg),var(--ret));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+h2{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between}
+.lead{margin:8px 0 0;color:var(--muted);max-width:64ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);align-items:center}
+.legend span.k{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.k.arg{background:var(--arg)} .k.ret{background:var(--ret)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 20px;align-items:start}
+@media (min-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1360px){.grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr)}}
+.colh{padding-bottom:8px;border-bottom:2px solid var(--line)}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.group{display:flex;flex-direction:column;gap:8px}
+.sech{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.85rem;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--arg)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{margin:0;font-size:.88rem;color:var(--muted);min-height:4.2em}
+label,.lab{font-size:.78rem;color:var(--muted);font-weight:500}
+input[type=text],input:not([type]){font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+input.mono{font-family:var(--f-code);font-size:.86rem}
+input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-offset:1px}
+.btn{font:inherit;font-size:.88rem;font-weight:600;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--arg);color:var(--arg)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:var(--arg);border-color:var(--arg);color:var(--surface)}
+.btn.primary:hover:not(:disabled){color:var(--surface);filter:brightness(1.08)}
+.hint{margin:0;font-size:.82rem;color:var(--muted)}
+.hint code,.say code,.quest code{font-family:var(--f-code);font-size:.88em;background:var(--surface2);padding:1px 5px;border-radius:4px}
+.badge{font-family:var(--f-head);font-weight:700;font-size:1rem;padding:6px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:inline-block}
+.badge.proc{border-color:var(--arg);color:var(--arg)}
+.badge.fun{border-color:var(--ret);color:var(--ret)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.panel>.ph{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface2);font-size:.8rem;color:var(--muted);font-weight:600}
+.ed{position:relative;background:var(--code);font:13px/22px var(--f-code);font-variant-ligatures:none;--gut:calc(3px + 14px + 2.4ch + 12px)}
+.ed:focus-within{box-shadow:inset 0 0 0 2px var(--arg)}
+.ed .hl{position:absolute;inset:0;margin:0;padding:8px 0;overflow:hidden;pointer-events:none;font:inherit}
+.ed textarea{display:block;position:relative;width:100%;border:0;margin:0;background:transparent;color:transparent;caret-color:var(--ink);
+  padding:8px 14px 8px var(--gut);resize:none;overflow:auto;white-space:pre;font:inherit;font-variant-ligatures:none;tab-size:4;outline:none}
+.ed textarea::selection{background:var(--arg-soft);color:transparent}
+.ln{display:flex;gap:12px;padding:0 14px;height:22px;white-space:pre;min-width:max-content;border-left:3px solid transparent}
+.ln .no{color:var(--com);width:2.4ch;text-align:right;flex:none;user-select:none}
+.ln.on{background:var(--hi);border-left-color:var(--ret)}
+.ln.err{background:var(--err-soft);border-left-color:var(--err)}
+.t-k{color:var(--kw);font-weight:600}.t-b{color:var(--bi)}.t-s{color:var(--str)}.t-c{color:var(--com)}.t-n{color:var(--num)}
+.syn{background:var(--err-soft);border-left:4px solid var(--err);border-radius:6px;padding:8px 12px;font-family:var(--f-code);font-size:.82rem}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl .count{margin-left:auto;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--arg);width:0;transition:width .25s}
+.say{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--arg);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-height:110px}
+.say.err{border-left-color:var(--err);background:var(--err-soft)}
+.say .st{font-family:var(--f-head);font-weight:700;font-size:1rem}
+.say p{margin:0}
+.quest{border:1px solid var(--err);background:var(--err-soft);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.quest.ok{border-color:var(--ok);background:var(--ok-soft)}
+.qh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.qtag{font-family:var(--f-head);font-weight:700;font-size:.95rem}
+.qstat{font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--err)}
+.quest.ok .qstat{color:var(--ok)}
+.quest p{margin:0;font-size:.9rem}
+.qhints{display:flex;flex-direction:column;gap:6px}
+.qact .btn{padding:6px 11px;font-size:.84rem}
+.score{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.score .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.score .lvl{font-family:var(--f-head);font-weight:700;font-size:1.05rem}
+.score .xp{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ret)}
+.score .bar{height:8px}
+.score .bar>i{background:var(--ok)}
+.score .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.btn.small{padding:4px 9px;font-size:.78rem;font-weight:500}
+.star{color:var(--ret);letter-spacing:.05em}
+.frame{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.frame .fh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;font-family:var(--f-code);font-weight:600;font-size:.88rem}
+.frame .fh span{font-family:var(--f-body);font-weight:500;font-size:.78rem;color:var(--muted)}
+.frame.fn{border-color:var(--arg)}
+.frame.fn.closing{border-color:var(--ret);background:var(--ret-soft)}
+.frame.idle{border-style:dashed;background:transparent;color:var(--muted);font-size:.88rem;min-height:70px;justify-content:center}
+.stack{display:flex;flex-direction:column;gap:8px}
+.vars{display:flex;flex-wrap:wrap;gap:8px;min-height:34px;align-items:center}
+.var{display:inline-flex;gap:6px;align-items:baseline;font-family:var(--f-code);font-size:.86rem;background:var(--code);border:1px solid var(--line);border-radius:7px;padding:5px 10px;font-variant-numeric:tabular-nums}
+.var b{font-weight:600}.var i{font-style:normal;color:var(--muted)}
+.var.fnv{border-style:dashed;color:var(--muted)}
+.var.new{border-color:var(--arg);box-shadow:0 0 0 2px var(--arg-soft)}
+.empty{color:var(--muted);font-size:.85rem}
+.transit{min-height:62px;display:flex;align-items:center;justify-content:center;padding:6px 0}
+.tr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.tr .arrow{font-size:1.5rem;font-weight:700;line-height:1}
+.tr .chipx{font-family:var(--f-code);font-size:.82rem;font-weight:600;padding:5px 10px;border-radius:999px}
+.tr.arg .arrow{color:var(--arg)}.tr.arg .chipx{background:var(--arg-soft);color:var(--arg)}
+.tr.ret .arrow{color:var(--ret)}.tr.ret .chipx{background:var(--ret-soft);color:var(--ret)}
+.tr.none .arrow,.tr.none .chipx{color:var(--muted)}.tr.none .chipx{background:var(--surface2);text-decoration:line-through}
+.transit .idle-t{color:var(--muted);font-size:.8rem}
+.term{background:var(--term);color:var(--term-ink);border-radius:10px;padding:12px 14px;font-family:var(--f-code);font-size:.85rem;line-height:1.65;min-height:92px;overflow-x:auto}
+.term div{white-space:pre-wrap;overflow-wrap:anywhere}
+.term .pr{color:var(--term-prompt)}.term .ty{color:#FFD479}.term .e{color:#FF8FA0}.term .dim{color:var(--term-dim)}
+@media (prefers-reduced-motion:no-preference){
+  .var.new{animation:pop .35s ease-out}
+  .frame.fn:not(.idle){animation:rise .3s ease-out}
+  @keyframes pop{from{transform:scale(.9)}to{transform:scale(1)}}
+  @keyframes rise{from{opacity:.3;transform:translateY(-6px)}to{opacity:1;transform:none}}
+}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.tab{font:inherit;display:flex;align-items:center;justify-content:center;gap:10px;font-family:var(--f-head);font-weight:700;font-size:1rem;padding:8px 18px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line);flex:0 1 auto;transition:transform .08s}
+.tab svg{width:1.25em;height:1.25em;flex:none}
+.tab:hover{border-color:var(--arg);transform:translateY(-1px)}
+.tab[aria-selected="true"]{background:var(--arg);color:var(--bg);border-color:var(--arg);box-shadow:0 3px 0 color-mix(in srgb,var(--arg) 55%,#000)}
+.tab:focus-visible{outline:3px solid var(--ret);outline-offset:2px}
+#viewGame{display:flex;flex-direction:column;gap:16px}
+#viewGame[hidden]{display:none}
+.lvgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:700px){.lvgrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.lvc{font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-width:0}
+.lvc:hover{border-color:var(--arg)}
+.lvc[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lvc .n{font:700 .72rem var(--f-code);opacity:.7;letter-spacing:.05em}
+.lvc .t{font-size:.85rem;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.lvc .s{font-size:.8rem;min-height:1.1em}
+.heroes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.heroes .lab{font-size:.85rem;color:var(--muted);margin-right:2px}
+.hero{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:.75rem;padding:6px 8px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-width:64px}
+.hero svg{width:34px;height:34px}
+.hero:hover{border-color:var(--arg)}
+.hero[aria-pressed="true"]{border-color:var(--arg);background:var(--arg-soft)}
+.gtop{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.gcode{background:var(--code);font:13px/22px var(--f-code);font-variant-ligatures:none;padding:8px 0;overflow-x:auto}
+.gcode .ln.empty{color:var(--com);font-style:italic}
+.gplay{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media (min-width:900px){.gplay{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.gboard{display:flex;flex-direction:column;gap:12px;align-items:center;min-width:0}
+.maze{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;width:100%;max-width:660px;background:var(--line);padding:2px;border-radius:10px}
+.cell{aspect-ratio:1;background:var(--surface);display:flex;align-items:center;justify-content:center;min-width:0}
+.cell.wall{background:var(--arg);opacity:.8}
+.cell svg{width:86%;height:86%}
+.cell .it{width:80%;height:80%;border-radius:50%;background:var(--ret-soft);color:var(--ret);border:2px solid var(--ret);display:flex;align-items:center;justify-content:center;font:700 clamp(9px,1.6vw,15px) var(--f-code)}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:6px}
+.dpad .btn{padding:0;font-size:1.1rem}
+.dpad .up{grid-column:2;grid-row:1}.dpad .lf{grid-column:1;grid-row:2}.dpad .dn{grid-column:2;grid-row:2}.dpad .rt{grid-column:3;grid-row:2}
+.gside{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gscore{display:flex;align-items:baseline;gap:14px;font-variant-numeric:tabular-nums}
+.gscore b{font-family:var(--f-head);font-size:1.6rem}
+.gmsg{border:1px solid var(--line);border-left:4px solid var(--arg);border-radius:8px;background:var(--surface);padding:10px 14px;min-height:70px}
+.gmsg.good{border-left-color:var(--ok);background:var(--ok-soft)}
+.gmsg.bad{border-left-color:var(--err);background:var(--err-soft)}
+.gmsg.warn{border-left-color:var(--ret);background:var(--ret-soft)}
+.gmsg p{margin:0}.gmsg code{font-family:var(--f-code);font-size:.88em;background:var(--surface2);padding:1px 5px;border-radius:4px}
+.gmsg pre{margin:6px 0 0;font-family:var(--f-code);font-size:.85rem;white-space:pre-wrap}
+.gleg{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--code)}
+.gleg .li{display:flex;gap:10px;align-items:baseline;font-family:var(--f-code);font-size:.84rem;white-space:pre;overflow-x:auto}
+.gleg .b{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:var(--ret-soft);color:var(--ret);border:1.5px solid var(--ret);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.78rem}
+.gleg .li.done,.gleg .li.gone{opacity:.45}
+.gleg .li.gone span.t{text-decoration:line-through}
+.gleg .li.done .b{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.sw{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--ink);cursor:pointer}
+.sw input{accent-color:var(--arg);width:16px;height:16px;margin:0}
+.sw.bugsw{padding:8px 14px;border-radius:12px;border:2px solid var(--err);background:var(--err-soft);font-weight:700;font-size:1rem}
+.sw.bugsw input{accent-color:var(--err);width:20px;height:20px}
+.sw.bugsw .em{font-size:1.4rem;line-height:1}
+.sw.bugsw small{font-weight:500;color:var(--muted);font-size:.78rem;display:block}
+.quiz{border:2px solid var(--arg);background:var(--arg-soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.quiz .qt{font-family:var(--f-head);font-weight:700;font-size:.95rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quiz .qt span{font-family:var(--f-body);font-weight:500;font-size:.78rem;color:var(--muted)}
+.quiz .qq{margin:0;font-size:1rem;font-weight:600}
+.quiz .qo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quiz .qo button{font:inherit;font-family:var(--f-code);font-size:.9rem;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left;overflow-wrap:anywhere}
+.quiz .qo button:hover:not(:disabled){border-color:var(--arg)}
+.quiz .qo button.no{background:var(--err-soft);border-color:var(--err);text-decoration:line-through;opacity:.8}
+.quiz .qo button.yes{background:var(--ok-soft);border-color:var(--ok);font-weight:700}
+.quiz .qf{margin:0;font-size:.88rem;min-height:1.2em}
+.quiz .qf.bad{color:var(--err)}.quiz .qf.good{color:var(--ok);font-weight:600}
+.gopt{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Chiamata di <span class="hl2">funzioni Python</span></h1>
+      <p class="lead">Scrivi una funzione e il main che la chiama, poi guarda passo passo cosa passa dall'uno all'altra: i parametri che entrano e il valore che esce con <code>return</code>.</p>
+    </div>
+    <div class="legend" aria-label="Legenda colori">
+      <span><span class="k arg"></span>entra: parametri</span>
+      <span><span class="k ret"></span>esce: return</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Sezioni">
+    <button class="tab" role="tab" id="tabEx" aria-selected="true" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg>Esercitati</button>
+    <button class="tab" role="tab" id="tabGame" aria-selected="false" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".8" fill="currentColor"/><circle cx="18" cy="13.5" r=".8" fill="currentColor"/></svg>Gioca</button>
+  </div>
+
+  <div class="grid" id="viewEx">
+    <section class="col" aria-label="Esempio e dati">
+      <h2 class="colh">Esempio e dati</h2>
+      <div class="score" aria-label="Il tuo punteggio">
+        <div class="sh"><span class="lvl" id="lvl"></span><span class="xp" id="xp"></span></div>
+        <div class="bar" aria-hidden="true"><i id="pbar"></i></div>
+        <div class="row"><span id="pdone"></span><button class="btn small" id="bWipe" type="button">Azzera i progressi</button></div>
+      </div>
+      <div class="group"><h2>Esempio</h2><div class="chips" id="presets"></div></div>
+      <div class="group">
+        <h2>Scenario</h2>
+        <div class="chips" id="scenarios"></div>
+        <h2 class="sech">Correggi l'errore</h2>
+        <div class="chips" id="bugs"></div>
+        <p class="note" id="scNote"></p>
+      </div>
+      <div class="group">
+        <h2>Dati digitati</h2>
+        <label for="inputs">Valori che digita l'utente, uno per ogni <code>input()</code>, separati da virgola</label>
+        <input id="inputs" class="mono" spellcheck="false">
+      </div>
+      <p class="hint">Il simulatore capisce <code>def</code>, <code>return</code>, <code>if</code>/<code>elif</code>/<code>else</code>, <code>print</code>, <code>input</code>, <code>float</code>, <code>int</code>, <code>str</code>, <code>round</code>, <code>abs</code>, <code>max</code>, <code>min</code>, <code>len</code>, le operazioni aritmetiche e le f-string.</p>
+    </section>
+
+    <section class="col" aria-label="Codice">
+      <h2 class="colh">Codice</h2>
+      <div class="panel"><div class="ph"><span>Funzione</span><span>definizione con def</span></div><div class="ed" id="edF"></div></div>
+      <div class="panel"><div class="ph"><span>Main</span><span>programma principale</span></div><div class="ed" id="edM"></div></div>
+      <div class="syn" id="syn" hidden></div>
+      <div class="ctrl"><button class="btn" id="bRestore" type="button">Ripristina il codice di partenza</button></div>
+      <p class="hint">Scrivi tu il codice. Tab inserisce 4 spazi; per uscire dall'editor con la tastiera premi Esc e poi Tab.</p>
+    </section>
+
+    <section class="col" aria-label="Esecuzione">
+      <h2 class="colh">Esecuzione</h2>
+      <div><span class="badge" id="kind"></span></div>
+      <div class="ctrl">
+        <button class="btn" id="bReset" type="button">Da capo</button>
+        <button class="btn" id="bPrev" type="button">Indietro</button>
+        <button class="btn primary" id="bNext" type="button">Avanti</button>
+        <button class="btn" id="bPlay" type="button">Riproduci</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+      <div class="say" id="say" aria-live="polite"><div class="st" id="sayT"></div><p id="sayP"></p></div>
+      <div class="quest" id="quest" hidden aria-live="polite">
+        <div class="qh"><span class="qtag">Correggi l'errore</span><span class="qstat" id="qStat"></span></div>
+        <p id="qGoal"></p>
+        <p id="qWhy"></p>
+        <div class="qhints" id="qHints"></div>
+        <div class="qact"><button class="btn" id="qHint" type="button">Suggerimento</button></div>
+      </div>
+    </section>
+
+    <section class="col" aria-label="Memoria e console">
+      <h2 class="colh">Memoria e console</h2>
+      <div class="group">
+        <h2>Memoria</h2>
+        <div class="frame"><div class="fh">main <span>variabili globali del programma</span></div><div class="vars" id="varsMain"></div></div>
+        <div class="transit" id="transit"></div>
+        <div class="stack" id="frames"></div>
+      </div>
+      <div class="group"><h2>Console</h2><div class="term" id="term"></div></div>
+    </section>
+  </div>
+
+  <div id="viewGame" hidden>
+    <div class="lvgrid" id="glevels" aria-label="Livelli"></div>
+    <div class="heroes" id="gheroes" role="group" aria-label="Scegli il personaggio"></div>
+    <div class="gtop">
+      <label class="sw bugsw" for="gGhosts"><input type="checkbox" id="gGhosts"><span class="em" aria-hidden="true">🐞</span><span>Bug lenti (nemici)<small>Attiva i nemici: perdi 1 punto se ti toccano</small></span></label>
+      <div class="gscore"><span>Punteggio del livello</span><b id="gscore">0</b></div>
+    </div>
+    <div class="panel"><div class="ph"><span>Il main chiama la funzione</span><span id="gtitle"></span></div><div class="gcode" id="gmain"></div></div>
+    <div class="gplay">
+      <div class="gboard">
+        <div class="maze" id="maze" role="img" aria-label="Labirinto con le istruzioni da raccogliere"></div>
+        <div class="dpad" aria-label="Comandi di movimento">
+          <button class="btn up" id="dUp" type="button" aria-label="Su">▲</button>
+          <button class="btn lf" id="dLf" type="button" aria-label="Sinistra">◀</button>
+          <button class="btn dn" id="dDn" type="button" aria-label="Giù">▼</button>
+          <button class="btn rt" id="dRt" type="button" aria-label="Destra">▶</button>
+        </div>
+        <button class="btn" id="dWait" type="button" hidden>Aspetta un turno (barra spaziatrice)</button>
+        <p class="hint">Muoviti con le frecce o con W A S D. Raccogli le istruzioni della funzione una alla volta, nell'ordine giusto.</p>
+      </div>
+      <div class="gside">
+        <div class="gmsg" id="gmsg" aria-live="polite"></div>
+        <div class="quiz" id="gquiz" hidden aria-live="polite"></div>
+        <div class="panel"><div class="ph"><span>La tua funzione</span></div><div class="gcode" id="gfunc"></div></div>
+        <div class="panel"><div class="ph"><span>Istruzioni nel labirinto</span></div><div class="gleg" id="gleg"></div></div>
+        <div class="ctrl"><button class="btn" id="gRestart" type="button">Ricomincia il livello</button><button class="btn" id="gSolve" type="button">💡 Risolvi</button><button class="btn primary" id="gNext" type="button" hidden>Livello successivo</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var rich=function(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>')};
+
+/* ================= Mini interprete Python: tokenizer ================= */
+function PyErr(type,msg,line,extra){this.type=type;this.msg=msg;this.line=line||0;this.extra=extra||{}}
+var KW={def:1,"return":1,"if":1,elif:1,"else":1,and:1,or:1,not:1,True:1,False:1,None:1,pass:1};
+var UNSUP={"for":1,"while":1,"import":1,from:1,"class":1,"try":1,except:1,"with":1,lambda:1,global:1,nonlocal:1,del:1,assert:1,yield:1,"break":1,"continue":1,"in":1,is:1,raise:1};
+function unsup(what,line){return new PyErr('SyntaxError',what+' non è supportato da questo simulatore',line,{unsupported:true})}
+function unesc(s){return s.replace(/\\(.)/g,function(m,c){return c==='n'?'\n':c==='t'?'\t':c==='\\'?'\\':c==="'"?"'":c==='"'?'"':m})}
+
+function tokenize(src,base){
+  var toks=[],lines=src.split('\n'),ind=[0],opens=[],off=0,m;
+  for(var li=0;li<lines.length;li++){
+    var text=lines[li],ln=base+li,i=0,had=false;
+    if(!opens.length){
+      var n=0;while(i<text.length&&(text[i]===' '||text[i]==='\t')){n+=text[i]==='\t'?4:1;i++}
+      if(i>=text.length||text[i]==='#'){off+=text.length+1;continue}
+      if(n>ind[ind.length-1]){ind.push(n);toks.push({t:'indent',line:ln,s:off+i,e:off+i})}
+      else{while(n<ind[ind.length-1]){ind.pop();toks.push({t:'dedent',line:ln,s:off+i,e:off+i})}
+        if(n!==ind[ind.length-1])throw new PyErr('IndentationError','unindent does not match any outer indentation level',ln)}
+    }
+    while(i<text.length){
+      var c=text[i],st=i;
+      if(c===' '||c==='\t'){i++;continue}
+      if(c==='#')break;
+      if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(text[i+1]||''))){
+        m=/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(text.slice(i));i+=m[0].length;
+        if(/[A-Za-z_]/.test(text[i]||''))throw new PyErr('SyntaxError','invalid decimal literal',ln);
+        toks.push({t:'num',v:/[.eE]/.test(m[0])?Number(m[0]):BigInt(m[0]),raw:m[0],line:ln,s:off+st,e:off+i});had=true;continue}
+      m=/^([fF]?)(["'])/.exec(text.slice(i));
+      if(m){
+        var isf=!!m[1],q=m[2],j=i+m[0].length,buf='',closed=false;
+        if(text.substr(j-1,3)===q+q+q)throw unsup('Il testo su più righe (tripli apici)',ln);
+        while(j<text.length){var ch=text[j];
+          if(ch==='\\'){buf+=isf?ch+(text[j+1]||''):unesc(ch+(text[j+1]||''));j+=2;continue}
+          if(ch===q){closed=true;j++;break}
+          buf+=ch;j++}
+        if(!closed)throw new PyErr('SyntaxError','unterminated string literal (detected at line '+ln+')',ln);
+        toks.push({t:isf?'fstr':'str',v:buf,line:ln,s:off+st,e:off+j});i=j;had=true;continue}
+      m=/^[A-Za-z_\u00C0-\u024F][A-Za-z0-9_\u00C0-\u024F]*/.exec(text.slice(i));
+      if(m){i+=m[0].length;toks.push({t:'name',v:m[0],line:ln,s:off+st,e:off+i});had=true;continue}
+      var two=text.substr(i,2);
+      if(['**','//','==','!=','<=','>=','+=','-=','*=','/='].indexOf(two)>=0){toks.push({t:'op',v:two,line:ln,s:off+i,e:off+i+2});i+=2;had=true;continue}
+      if('+-*/%()<>=,:.[]{}'.indexOf(c)>=0){
+        if('([{'.indexOf(c)>=0)opens.push({c:c,line:ln});
+        if(')]}'.indexOf(c)>=0){if(!opens.length)throw new PyErr('SyntaxError',"unmatched '"+c+"'",ln);opens.pop()}
+        toks.push({t:'op',v:c,line:ln,s:off+i,e:off+i+1});i++;had=true;continue}
+      throw new PyErr('SyntaxError','invalid syntax',ln)
+    }
+    if(!opens.length&&had)toks.push({t:'nl',line:ln,s:off+text.length,e:off+text.length});
+    off+=text.length+1;
+  }
+  if(opens.length)throw new PyErr('SyntaxError',"'"+opens[0].c+"' was never closed",opens[0].line);
+  while(ind.length>1){ind.pop();toks.push({t:'dedent',line:base+lines.length,s:off,e:off})}
+  toks.push({t:'end',line:base+lines.length,s:off,e:off});
+  return toks;
+}
+
+/* ================= parser ================= */
+function Parser(src,base){this.src=src;this.toks=tokenize(src,base);this.p=0;this.fnDepth=0}
+var PP=Parser.prototype;
+PP.peek=function(){return this.toks[this.p]};
+PP.next=function(){return this.toks[this.p++]};
+PP.isOp=function(v){var t=this.peek();return t.t==='op'&&t.v===v};
+PP.isKw=function(v){var t=this.peek();return t.t==='name'&&t.v===v};
+PP.err=function(msg,t){return new PyErr('SyntaxError',msg,(t||this.peek()).line)};
+PP.expectOp=function(v){if(!this.isOp(v))throw this.err(v===':'?"expected ':'":'invalid syntax');return this.next()};
+PP.endLine=function(){var n=this.peek();if(n.t==='nl')this.next();else if(n.t!=='end'&&n.t!=='dedent')throw this.err('invalid syntax',n)};
+PP.program=function(){var b=[];while(this.peek().t!=='end')b.push(this.stmt());return b};
+PP.stmt=function(){
+  var t=this.peek();
+  if(t.t==='indent')throw new PyErr('IndentationError','unexpected indent',t.line);
+  if(t.t==='dedent')throw new PyErr('IndentationError','unexpected unindent',t.line);
+  if(t.t==='name'){
+    if(UNSUP[t.v])throw unsup('«'+t.v+'»',t.line);
+    if(t.v==='def')return this.def();
+    if(t.v==='if')return this.ifStmt();
+    if(t.v==='elif'||t.v==='else')throw this.err('invalid syntax',t);
+    if(t.v==='pass'){this.next();this.endLine();return {k:'pass',line:t.line}}
+    if(t.v==='return'){
+      this.next();if(!this.fnDepth)throw new PyErr('SyntaxError',"'return' outside function",t.line);
+      var e=null;if(this.peek().t!=='nl'&&this.peek().t!=='end')e=this.expr();
+      this.endLine();return {k:'return',e:e,line:t.line}}
+  }
+  return this.simple();
+};
+PP.simple=function(){
+  var t0=this.peek(),e=this.expr(),n=this.peek();
+  if(n.t==='op'&&n.v==='='){
+    if(e.k!=='name')throw new PyErr('SyntaxError',"cannot assign to expression here. Maybe you meant '==' instead of '='?",t0.line);
+    this.next();var rhs=this.expr();
+    if(this.isOp('='))throw unsup("L'assegnazione multipla",t0.line);
+    this.endLine();return {k:'assign',name:e.v,e:rhs,line:t0.line}}
+  if(n.t==='op'&&['+=','-=','*=','/='].indexOf(n.v)>=0){
+    if(e.k!=='name')throw new PyErr('SyntaxError','invalid syntax',t0.line);
+    this.next();var r2=this.expr();this.endLine();return {k:'aug',name:e.v,op:n.v[0],e:r2,line:t0.line}}
+  this.endLine();return {k:'expr',e:e,line:t0.line};
+};
+PP.block=function(head){
+  if(this.peek().t==='nl'){
+    this.next();
+    if(this.peek().t!=='indent')throw new PyErr('IndentationError','expected an indented block after '+(head.v==='def'?'function definition':"'"+head.v+"' statement")+' on line '+head.line,this.peek().line);
+    this.next();var b=[];
+    while(this.peek().t!=='dedent'&&this.peek().t!=='end')b.push(this.stmt());
+    if(this.peek().t==='dedent')this.next();
+    return b}
+  return [this.stmt()];
+};
+function assigned(body,set){body.forEach(function(s){
+  if(s.k==='assign'||s.k==='aug')set[s.name]=1;
+  if(s.k==='if'){s.branches.forEach(function(b){assigned(b.body,set)});if(s.orelse)assigned(s.orelse,set)}})}
+function hasRetVal(body){return body.some(function(s){return (s.k==='return'&&s.e)||(s.k==='if'&&(s.branches.some(function(b){return hasRetVal(b.body)})||(s.orelse&&hasRetVal(s.orelse))))})}
+PP.def=function(){
+  var t=this.next(),nm=this.next();
+  if(nm.t!=='name'||KW[nm.v])throw this.err('invalid syntax',nm);
+  if(this.fnDepth)throw unsup('Una funzione dentro un\'altra funzione',t.line);
+  this.expectOp('(');var params=[];
+  if(!this.isOp(')')){for(;;){
+    var pt=this.next();if(pt.t!=='name'||KW[pt.v])throw this.err('invalid syntax',pt);
+    if(params.indexOf(pt.v)>=0)throw new PyErr('SyntaxError',"duplicate argument '"+pt.v+"' in function definition",pt.line);
+    params.push(pt.v);
+    if(this.isOp('='))throw unsup('Il valore predefinito di un parametro',pt.line);
+    if(this.isOp(',')){this.next();if(this.isOp(')'))break;continue}
+    break}}
+  this.expectOp(')');this.expectOp(':');
+  this.fnDepth++;var body=this.block(t);this.fnDepth--;
+  var k=this.p-1;while(k>0&&(this.toks[k].t==='dedent'||this.toks[k].t==='nl'))k--;
+  var loc={};params.forEach(function(p){loc[p]=1});assigned(body,loc);
+  return {k:'def',name:nm.v,params:params,body:body,line:t.line,endLine:this.toks[k].line,locals:loc,hasRetVal:hasRetVal(body)};
+};
+PP.ifStmt=function(){
+  var t=this.next(),br=[],c=this.expr();this.expectOp(':');br.push({cond:c,body:this.block(t),line:t.line});
+  while(this.isKw('elif')){var et=this.next(),c2=this.expr();this.expectOp(':');br.push({cond:c2,body:this.block(et),line:et.line})}
+  var oe=null;if(this.isKw('else')){var lt=this.next();this.expectOp(':');oe=this.block(lt)}
+  return {k:'if',branches:br,orelse:oe,line:t.line};
+};
+
+/* espressioni */
+PP.span=function(i0,node){node.src=this.src.slice(this.toks[i0].s,this.toks[this.p-1].e);node.toks=this.toks.slice(i0,this.p);node.line=this.toks[i0].line;return node};
+PP.expr=function(){return this.orE()};
+PP.orE=function(){var i0=this.p,l=this.andE();while(this.isKw('or')){this.next();l=this.span(i0,{k:'or',l:l,r:this.andE()})}return l};
+PP.andE=function(){var i0=this.p,l=this.notE();while(this.isKw('and')){this.next();l=this.span(i0,{k:'and',l:l,r:this.notE()})}return l};
+PP.notE=function(){var i0=this.p;if(this.isKw('not')){this.next();return this.span(i0,{k:'not',e:this.notE()})}return this.cmpE()};
+PP.cmpE=function(){var i0=this.p,l=this.addE(),ops=[],vals=[l];
+  for(;;){var t=this.peek();if(t.t==='op'&&['==','!=','<','>','<=','>='].indexOf(t.v)>=0){this.next();ops.push(t.v);vals.push(this.addE())}else break}
+  return ops.length?this.span(i0,{k:'cmp',ops:ops,vals:vals}):l};
+PP.addE=function(){var i0=this.p,l=this.mulE();while(this.isOp('+')||this.isOp('-')){var o=this.next().v;l=this.span(i0,{k:'bin',op:o,l:l,r:this.mulE()})}return l};
+PP.mulE=function(){var i0=this.p,l=this.unE();while(['*','/','//','%'].some(function(o){return this.isOp(o)},this)){var o=this.next().v;l=this.span(i0,{k:'bin',op:o,l:l,r:this.unE()})}return l};
+PP.unE=function(){var i0=this.p;if(this.isOp('-')||this.isOp('+')){var o=this.next().v;return this.span(i0,{k:'un',op:o,e:this.unE()})}return this.powE()};
+PP.powE=function(){var i0=this.p,b=this.atom();if(this.isOp('**')){this.next();return this.span(i0,{k:'bin',op:'**',l:b,r:this.unE()})}return b};
+PP.atom=function(){
+  var t=this.peek(),i0=this.p;
+  if(t.t==='num'){this.next();return this.span(i0,{k:'num',v:t.v})}
+  if(t.t==='str'){this.next();return this.span(i0,{k:'str',v:t.v})}
+  if(t.t==='fstr'){this.next();return this.span(i0,{k:'fstr',parts:this.fparts(t)})}
+  if(t.t==='name'){
+    if(t.v==='True'||t.v==='False'||t.v==='None'){this.next();return this.span(i0,{k:'const',v:t.v==='True'?true:t.v==='False'?false:null})}
+    if(UNSUP[t.v])throw unsup('«'+t.v+'»',t.line);
+    if(KW[t.v])throw this.err('invalid syntax',t);
+    this.next();
+    if(this.isOp('('))return this.call(t,i0);
+    if(this.isOp('.'))throw unsup('Gli attributi e i metodi (ad esempio .format)',t.line);
+    return this.span(i0,{k:'name',v:t.v});
+  }
+  if(t.t==='op'&&t.v==='('){
+    this.next();var e=this.expr();
+    if(this.isOp(','))throw unsup('Le tuple',t.line);
+    this.expectOp(')');return this.span(i0,{k:'paren',e:e});}
+  if(t.t==='op'&&(t.v==='['||t.v==='{'))throw unsup('Le liste e i dizionari',t.line);
+  throw this.err('invalid syntax',t);
+};
+PP.call=function(t,i0){
+  this.next();var args=[],kw={};
+  if(!this.isOp(')')){for(;;){
+    if(this.peek().t==='name'&&this.toks[this.p+1].t==='op'&&this.toks[this.p+1].v==='='){var kn=this.next().v;this.next();kw[kn]=this.expr()}
+    else args.push(this.expr());
+    if(this.isOp(',')){this.next();if(this.isOp(')'))break;continue}
+    break}}
+  this.expectOp(')');
+  return this.span(i0,{k:'call',f:t.v,args:args,kw:kw});
+};
+PP.fparts=function(t){
+  var raw=t.v,parts=[],lit='',i=0;
+  while(i<raw.length){
+    var c=raw[i];
+    if(c==='{'){
+      if(raw[i+1]==='{'){lit+='{';i+=2;continue}
+      if(lit){parts.push({lit:unesc(lit)});lit=''}
+      var k=i+1,d=0,qq=null,colon=-1,bang=-1;
+      for(;k<raw.length;k++){var ch=raw[k];
+        if(qq){if(ch===qq)qq=null;continue}
+        if(ch==="'"||ch==='"'){qq=ch;continue}
+        if('([{'.indexOf(ch)>=0){d++;continue}
+        if(')]'.indexOf(ch)>=0){d--;continue}
+        if(ch==='}'){if(d===0)break;d--;continue}
+        if(d===0&&ch===':'&&colon<0)colon=k;
+        if(d===0&&ch==='!'&&raw[k+1]!=='='&&colon<0&&bang<0)bang=k;}
+      if(k>=raw.length)throw new PyErr('SyntaxError',"f-string: expecting '}'",t.line);
+      var end=bang>=0?bang:(colon>=0?colon:k),inner=raw.slice(i+1,end).trim();
+      if(!inner)throw new PyErr('SyntaxError','f-string: valid expression required before \'}\'',t.line);
+      var sp=new Parser(inner,t.line);sp.fnDepth=this.fnDepth;var ex=sp.expr();
+      if(sp.peek().t!=='nl'&&sp.peek().t!=='end')throw new PyErr('SyntaxError','f-string: invalid syntax',t.line);
+      parts.push({e:ex,conv:bang>=0?raw[bang+1]:null,spec:colon>=0?raw.slice(colon+1,k):''});
+      i=k+1;continue}
+    if(c==='}'){if(raw[i+1]==='}'){lit+='}';i+=2;continue}throw new PyErr('SyntaxError',"f-string: single '}' is not allowed",t.line)}
+    lit+=c;i++}
+  if(lit)parts.push({lit:unesc(lit)});
+  return parts;
+};
+
+/* ================= valori ================= */
+function isFnV(v){return v!==null&&typeof v==='object'&&v.isFn}
+function typeName(v){return v===null?'NoneType':typeof v==='boolean'?'bool':typeof v==='bigint'?'int':typeof v==='number'?'float':typeof v==='string'?'str':'function'}
+function isNumV(v){return typeof v==='bigint'||typeof v==='number'||typeof v==='boolean'}
+function isIntLike(v){return typeof v==='bigint'||typeof v==='boolean'}
+function toBig(v){return typeof v==='boolean'?(v?1n:0n):v}
+function toNum(v){return typeof v==='bigint'?Number(v):typeof v==='boolean'?(v?1:0):v}
+function fmtFloat(x){
+  if(x!==x)return 'nan';if(x===Infinity)return 'inf';if(x===-Infinity)return '-inf';
+  if(Number.isInteger(x)&&Math.abs(x)<1e16)return Object.is(x,-0)?'-0.0':x.toFixed(1);
+  return String(x).replace(/e([+-])(\d)$/,'e$10$2')}
+function str(v){return v===null?'None':typeof v==='boolean'?(v?'True':'False'):typeof v==='bigint'?v.toString():typeof v==='number'?fmtFloat(v):typeof v==='string'?v:'<funzione '+v.name+'>'}
+function repr(v){return typeof v==='string'?"'"+v.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n')+"'":str(v)}
+function truthy(v){return v===null?false:typeof v==='boolean'?v:typeof v==='bigint'?v!==0n:typeof v==='number'?v!==0:typeof v==='string'?v.length>0:true}
+function zde(m,l){return new PyErr('ZeroDivisionError',m,l)}
+function binop(op,a,b,line){
+  var ta=typeName(a),tb=typeName(b),bad=new PyErr('TypeError',"unsupported operand type(s) for "+op+": '"+ta+"' and '"+tb+"'",line);
+  if(typeof a==='string'||typeof b==='string'){
+    if(op==='+'){if(typeof a==='string'&&typeof b==='string')return a+b;
+      throw typeof a==='string'?new PyErr('TypeError','can only concatenate str (not "'+tb+'") to str',line):bad}
+    if(op==='*'&&((typeof a==='string'&&isIntLike(b))||(typeof b==='string'&&isIntLike(a)))){
+      var s=typeof a==='string'?a:b,n=Number(toBig(typeof a==='string'?b:a));return n>0?s.repeat(Math.min(n,500)):''}
+    throw bad}
+  if(!isNumV(a)||!isNumV(b))throw bad;
+  if(isIntLike(a)&&isIntLike(b)){
+    var x=toBig(a),y=toBig(b),q,r;
+    switch(op){
+      case '+':return x+y;case '-':return x-y;case '*':return x*y;
+      case '/':if(y===0n)throw zde('division by zero',line);return Number(x)/Number(y);
+      case '//':if(y===0n)throw zde('integer division or modulo by zero',line);q=x/y;if(x%y!==0n&&((x<0n)!==(y<0n)))q-=1n;return q;
+      case '%':if(y===0n)throw zde('integer division or modulo by zero',line);r=x%y;if(r!==0n&&((r<0n)!==(y<0n)))r+=y;return r;
+      case '**':if(y>=0n){if(y>2000n)throw new PyErr('OverflowError','esponente troppo grande',line);return x**y}
+        if(x===0n)throw zde('0.0 cannot be raised to a negative power',line);return Math.pow(Number(x),Number(y))}}
+  var p=toNum(a),w=toNum(b);
+  switch(op){
+    case '+':return p+w;case '-':return p-w;case '*':return p*w;
+    case '/':if(w===0)throw zde('division by zero',line);return p/w;
+    case '//':if(w===0)throw zde('float floor division by zero',line);return Math.floor(p/w);
+    case '%':if(w===0)throw zde('float modulo',line);return p-Math.floor(p/w)*w;
+    case '**':return Math.pow(p,w)}
+}
+function cmpv(op,a,b,line){
+  if(op==='=='||op==='!='){var eq=(isNumV(a)&&isNumV(b))?toNum(a)===toNum(b):a===b;return op==='=='?eq:!eq}
+  var x,y;
+  if(isNumV(a)&&isNumV(b)){x=toNum(a);y=toNum(b)}
+  else if(typeof a==='string'&&typeof b==='string'){x=a;y=b}
+  else throw new PyErr('TypeError',"'"+op+"' not supported between instances of '"+typeName(a)+"' and '"+typeName(b)+"'",line);
+  return op==='<'?x<y:op==='>'?x>y:op==='<='?x<=y:x>=y}
+function fmtSpec(v,spec,line){
+  if(!spec)return str(v);
+  var m=/^([<>^])?(\d+)?(?:\.(\d+))?([dfsge%])?$/.exec(spec);
+  if(!m)throw new PyErr('ValueError',"Invalid format specifier '"+spec+"' for object of type '"+typeName(v)+"'",line);
+  var al=m[1],w=m[2]?+m[2]:0,pr=m[3]!==undefined?+m[3]:null,ty=m[4],s,bad=new PyErr('ValueError',"Unknown format code '"+ty+"' for object of type '"+typeName(v)+"'",line);
+  if(ty==='d'){if(!isIntLike(v))throw bad;s=toBig(v).toString()}
+  else if(ty==='f'||ty==='e'||ty==='%'||ty==='g'){
+    if(!isNumV(v))throw bad;var n=toNum(v);
+    s=ty==='f'?n.toFixed(pr===null?6:pr):ty==='%'?(n*100).toFixed(pr===null?6:pr)+'%':ty==='e'?n.toExponential(pr===null?6:pr).replace(/e([+-])(\d)$/,'e$10$2'):String(n)}
+  else{if(ty==='s'&&typeof v!=='string')throw bad;s=str(v);if(pr!==null&&typeof v==='string')s=s.slice(0,pr)}
+  var pad=w-s.length;
+  if(pad>0){al=al||(isNumV(v)?'>':'<');
+    if(al==='>')s=' '.repeat(pad)+s;else if(al==='<')s=s+' '.repeat(pad);else{var l=Math.floor(pad/2);s=' '.repeat(l)+s+' '.repeat(pad-l)}}
+  return s}
+function roundEven(x){var f=Math.floor(x),d=x-f;return d<.5?f:d>.5?f+1:(f%2===0?f:f+1)}
+
+/* ================= esecuzione ================= */
+var BUILTINS={print:1,input:1,float:1,int:1,str:1,round:1,abs:1,max:1,min:1,len:1,bool:1};
+function top(ctx){return ctx.stack.length?ctx.stack[ctx.stack.length-1]:null}
+function snap(ctx,o){
+  var notes=ctx.notes.length?' <span><b>Nota.</b> '+ctx.notes.join(' ')+'</span>':'';ctx.notes=[];
+  if(ctx.silent)return;
+  if(ctx.steps.length>500)throw new PyErr('RuntimeError','simulazione troppo lunga',o.hi||0);
+  function vs(m){return Array.from(m.entries()).map(function(x){return {n:x[0],r:repr(x[1]),f:isFnV(x[1])}})}
+  ctx.steps.push({main:vs(ctx.globals),
+    frames:ctx.stack.map(function(f){return {sig:f.sig,state:f.state,vars:vs(f.vars)}}),
+    con:ctx.con.concat(ctx.pending?[{k:'out',text:ctx.pending}]:[]),
+    transit:o.transit||null,hi:o.hi||0,error:o.error||null,t:o.t,text:o.text+notes});
+}
+function emitOut(ctx,text,end){
+  var parts=(ctx.pending+text+end).split('\n');ctx.pending=parts.pop();
+  parts.forEach(function(l){ctx.con.push({k:'out',text:l})})}
+function lookup(name,line,ctx){
+  var fr=top(ctx);
+  if(fr&&fr.locals[name]){
+    if(fr.vars.has(name))return fr.vars.get(name);
+    throw new PyErr('UnboundLocalError',"cannot access local variable '"+name+"' where it is not associated with a value",line,{name:name,fn:fr.name})}
+  if(ctx.globals.has(name)){
+    var v=ctx.globals.get(name);
+    if(fr&&!isFnV(v)){
+      var key=fr.name+'|'+name;
+      if(!ctx.gseen[key]){ctx.gseen[key]=1;ctx.globalReads.push({name:name,fn:fr.name});
+        ctx.notes.push('<code>'+esc(name)+'</code> non è un parametro né una variabile locale di <code>'+esc(fr.name)+'</code>: Python l\'ha cercata nel main (variabile globale). Funziona, ma la funzione dipende dal main invece di ricevere i dati con i parametri.')}}
+    return v}
+  throw new PyErr('NameError',"name '"+name+"' is not defined",line,{name:name});
+}
+function setVar(ctx,name,v){(top(ctx)?top(ctx).vars:ctx.globals).set(name,v)}
+function ev(n,ctx){
+  switch(n.k){
+    case 'num':case 'str':case 'const':return n.v;
+    case 'paren':return ev(n.e,ctx);
+    case 'name':return lookup(n.v,n.line,ctx);
+    case 'fstr':return n.parts.map(function(p){
+      if(p.lit!==undefined)return p.lit;
+      var v=ev(p.e,ctx);if(p.conv==='r')v=repr(v);return fmtSpec(v,p.spec,n.line)}).join('');
+    case 'bin':{var l=ev(n.l,ctx),r=ev(n.r,ctx);return binop(n.op,l,r,n.line)}
+    case 'un':{var v=ev(n.e,ctx);
+      if(isNumV(v)){if(n.op==='+')return typeof v==='boolean'?toBig(v):v;return typeof v==='boolean'?-toBig(v):-v}
+      throw new PyErr('TypeError',"bad operand type for unary "+n.op+": '"+typeName(v)+"'",n.line)}
+    case 'not':return !truthy(ev(n.e,ctx));
+    case 'and':{var a=ev(n.l,ctx);return truthy(a)?ev(n.r,ctx):a}
+    case 'or':{var b=ev(n.l,ctx);return truthy(b)?b:ev(n.r,ctx)}
+    case 'cmp':{var x=ev(n.vals[0],ctx);
+      for(var i=0;i<n.ops.length;i++){var y=ev(n.vals[i+1],ctx);if(!cmpv(n.ops[i],x,y,n.line))return false;x=y}return true}
+    case 'call':return evCall(n,ctx);
+  }
+  throw new PyErr('SyntaxError','invalid syntax',n.line);
+}
+function listNames(a){var q=a.map(function(x){return "'"+x+"'"});
+  return q.length===1?q[0]:q.length===2?q[0]+' and '+q[1]:q.slice(0,-1).join(', ')+', and '+q[q.length-1]}
+function evCall(n,ctx){
+  var name=n.f,fr=top(ctx),fv=null,found=false;
+  if(fr&&fr.locals[name]){fv=lookup(name,n.line,ctx);found=true}
+  else if(ctx.globals.has(name)){fv=ctx.globals.get(name);found=true}
+  var user=found&&isFnV(fv);
+  if(found&&!user)throw new PyErr('TypeError',"'"+typeName(fv)+"' object is not callable",n.line);
+  if(!found&&!BUILTINS[name])throw new PyErr('NameError',"name '"+name+"' is not defined",n.line,{name:name});
+  var args=n.args.map(function(a){return ev(a,ctx)}),kw={};
+  Object.keys(n.kw).forEach(function(k){kw[k]=ev(n.kw[k],ctx)});
+  return user?callUser(fv,args,kw,n,ctx):builtin(name,args,kw,n,ctx);
+}
+function callUser(fn,args,kw,n,ctx){
+  var np=fn.params.length,na=args.length;
+  if(!ctx.firstFn)ctx.firstFn=fn;
+  if(Object.keys(kw).length)throw new PyErr('TypeError',"gli argomenti con nome non sono supportati nelle funzioni di questo simulatore",n.line);
+  if(na!==np){
+    var msg=na<np?fn.name+'() missing '+(np-na)+' required positional argument'+(np-na>1?'s':'')+': '+listNames(fn.params.slice(na))
+      :fn.name+'() takes '+np+' positional argument'+(np===1?'':'s')+' but '+na+' '+(na===1?'was':'were')+' given';
+    throw new PyErr('TypeError',msg,n.line,{argc:true,fn:fn,na:na})}
+  if(ctx.stack.length>=100)throw new PyErr('RecursionError','maximum recursion depth exceeded',n.line);
+  var caller=top(ctx),callerName=caller?caller.name:'main';
+  var fr={name:fn.name,sig:fn.name+'('+fn.params.join(', ')+')',vars:new Map(),locals:fn.locals,state:'run'};
+  fn.params.forEach(function(p,i){fr.vars.set(p,args[i])});
+  ctx.callCount++;
+  var items=fn.params.map(function(p,i){var a=n.args[i],rp=repr(args[i]);return (a.k==='num'||a.k==='str'||a.src===rp)?rp+' → '+p:a.src+' = '+rp+' → '+p});
+  ctx.stack.push(fr);
+  snap(ctx,{hi:n.line,transit:np?{dir:'down',kind:'arg',items:items}:null,
+    t:np?'Chiamata: gli argomenti diventano parametri':'Chiamata senza argomenti',
+    text:np?(callerName==='main'?'Il main':'La funzione <code>'+esc(callerName)+'</code>')+' chiama <code>'+esc(fn.name)+'</code>. Si crea un nuovo spazio di memoria per la funzione e ogni argomento viene <b>copiato</b> nel parametro che occupa la stessa posizione: '+esc(n.args.map(function(a,i){return a.src+' → '+fn.params[i]}).join(', '))+'. Contano ordine e quantità, i nomi possono essere diversi.'
+      :'Si chiama <code>'+esc(fn.name)+'()</code> senza passare niente: la funzione non ha parametri, quindi i dati dovrà procurarseli da sola.'});
+  var r=execBlock(fn.body,ctx),val=r?r.value:null;
+  fr.state='closing';
+  var locs=Array.from(fr.vars.keys()).join(', ');
+  snap(ctx,{hi:r?r.line:fn.endLine,
+    transit:{dir:'up',kind:r&&!r.bare?'ret':'none',items:[r&&!r.bare?'return '+r.src+' → '+repr(val):'nessun return → None']},
+    t:r&&!r.bare?'return: il valore esce dalla funzione':'La funzione finisce senza return',
+    text:r&&!r.bare?'<code>return '+esc(r.src)+'</code> termina la funzione e consegna il valore <b>'+esc(repr(val))+'</b> a chi l\'ha chiamata. Le variabili locali ('+esc(locs)+') spariscono con lo spazio di memoria della funzione.'
+      :'Il corpo è finito e non c\'è nessun valore dopo <code>return</code>: la funzione restituisce <code>None</code>, cioè niente.'+(ctx.fnPrints?' Ha fatto il suo lavoro mostrando messaggi con <code>print()</code>.':' Le variabili locali ('+esc(locs)+') spariscono.')});
+  ctx.stack.pop();
+  Array.from(fr.vars.keys()).forEach(function(k){ctx.pastLocals[k]=fn.name});
+  ctx.calls.push({name:fn.name,ret:val});ctx.lastCallNode=n;
+  return val;
+}
+function builtin(name,args,kw,n,ctx){
+  var line=n.line,v=args[0];
+  switch(name){
+    case 'print':{
+      var text=args.map(str).join(kw.sep!==undefined?str(kw.sep):' ');
+      emitOut(ctx,text,kw.end!==undefined?str(kw.end):'\n');
+      if(top(ctx))ctx.fnPrints++;else ctx.mainPrints.push(text);
+      ctx.lastPrintNode=n;ctx.lastPrint=text;return null}
+    case 'input':{
+      var pr=args.length?str(args[0]):'';
+      if(!ctx.inputs.length)throw new PyErr('EOFError','EOF when reading a line',line);
+      var val=ctx.inputs.shift();
+      if(ctx.pending){pr=ctx.pending+pr;ctx.pending=''}
+      ctx.con.push({k:'in',prompt:pr,val:val});ctx.lastInput=val;return val}
+    case 'float':
+      if(!args.length)return 0;
+      if(typeof v==='string'){
+        if(!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/.test(v))throw new PyErr('ValueError','could not convert string to float: '+repr(v),line);
+        return Number(v.trim())}
+      if(isNumV(v))return toNum(v);
+      throw new PyErr('TypeError',"float() argument must be a string or a real number, not '"+typeName(v)+"'",line);
+    case 'int':
+      if(!args.length)return 0n;
+      if(typeof v==='string'){
+        if(!/^\s*[+-]?\d+\s*$/.test(v))throw new PyErr('ValueError','invalid literal for int() with base 10: '+repr(v),line);
+        return BigInt(v.trim().replace(/^\+/,''))}
+      if(isIntLike(v))return toBig(v);
+      if(typeof v==='number'){if(!isFinite(v))throw new PyErr('ValueError','cannot convert float '+fmtFloat(v)+' to integer',line);return BigInt(Math.trunc(v))}
+      throw new PyErr('TypeError',"int() argument must be a string or a real number, not '"+typeName(v)+"'",line);
+    case 'str':return args.length?str(v):'';
+    case 'bool':return args.length?truthy(v):false;
+    case 'len':if(typeof v==='string')return BigInt(v.length);throw new PyErr('TypeError',"object of type '"+typeName(v)+"' has no len()",line);
+    case 'abs':if(!isNumV(v))throw new PyErr('TypeError',"bad operand type for abs(): '"+typeName(v)+"'",line);
+      return typeof v==='number'?Math.abs(v):(toBig(v)<0n?-toBig(v):toBig(v));
+    case 'round':{
+      if(!isNumV(v))throw new PyErr('TypeError',"type "+typeName(v)+" doesn't define __round__ method",line);
+      if(args.length<2||args[1]===null)return BigInt(roundEven(toNum(v)));
+      var nd=Number(toBig(args[1]));return isIntLike(v)?toBig(v):Number(toNum(v).toFixed(Math.max(0,nd)))}
+    case 'max':case 'min':{
+      if(!args.length)throw new PyErr('TypeError',name+' expected at least 1 argument, got 0',line);
+      var best=args[0];
+      for(var i=1;i<args.length;i++){if(cmpv(name==='max'?'>':'<',args[i],best,line))best=args[i]}
+      return best}
+  }
+  throw new PyErr('NameError',"name '"+name+"' is not defined",line,{name:name});
+}
+function hasInput(n){
+  if(!n||typeof n!=='object')return false;
+  if(n.k==='call'&&n.f==='input')return true;
+  return ['l','r','e'].some(function(k){return n[k]&&hasInput(n[k])})||(n.args||[]).some(hasInput)||(n.vals||[]).some(hasInput);
+}
+function substitute(n,ctx){
+  var ok=true,fr=top(ctx);
+  var out=n.toks.map(function(t){
+    if(t.t==='num')return t.raw;
+    if(t.t==='op'&&['+','-','*','/','//','%','**','(',')'].indexOf(t.v)>=0)return t.v;
+    if(t.t==='name'){var m=fr&&fr.vars.has(t.v)?fr.vars:ctx.globals;
+      if(m.has(t.v)&&!isFnV(m.get(t.v))){var r=repr(m.get(t.v));return r[0]==='-'?'('+r+')':r}}
+    ok=false;return ''});
+  return ok?out.join(' '):null;
+}
+function execBlock(body,ctx){for(var i=0;i<body.length;i++){var r=execStmt(body[i],ctx);if(r)return r}return null}
+function execStmt(s,ctx){
+  var before=ctx.callCount,fr=top(ctx),where=fr?'<code>'+esc(fr.name)+'</code>':'main',v;
+  switch(s.k){
+    case 'def':
+      ctx.globals.set(s.name,{isFn:true,name:s.name,params:s.params,body:s.body,locals:s.locals,endLine:s.endLine,hasRetVal:s.hasRetVal});
+      snap(ctx,{hi:s.line,t:'Python legge la definizione',text:'Con <code>def</code> Python memorizza la funzione <code>'+esc(s.name)+'</code>'+(s.params.length?' (parametri: '+esc(s.params.join(', '))+')':' (senza parametri)')+', ma non esegue nessuna riga del suo corpo: lo farà solo quando la funzione verrà chiamata.'});
+      return null;
+    case 'pass':snap(ctx,{hi:s.line,t:'pass',text:'<code>pass</code> non fa niente.'});return null;
+    case 'assign':case 'aug':{
+      v=ev(s.e,ctx);
+      if(s.k==='aug'){v=binop(s.op,lookup(s.name,s.line,ctx),v,s.line)}
+      setVar(ctx,s.name,v);
+      var called=ctx.callCount>before,t,text;
+      if(called&&ctx.lastCallNode===s.e){
+        t=v===null?'Riceve None':'Riceve il valore ritornato';
+        text=v===null?'La funzione non ha restituito niente, quindi <code>'+esc(s.name)+'</code> vale <b>None</b>. Succede quando si dimentica il <code>return</code> (con <code>print()</code> il valore viene solo mostrato, non restituito).'
+          :'Il valore restituito, <b>'+esc(repr(v))+'</b>, viene assegnato alla variabile <code>'+esc(s.name)+'</code>. Da qui in poi chi ha chiamato la funzione può usarlo come vuole.'}
+      else if(called){t='Istruzione completata';text='Ottenuto <b>'+esc(repr(v))+'</b>, Python lo salva nella variabile <code>'+esc(s.name)+'</code>.'}
+      else if(hasInput(s.e)){
+        var w=s.e.k==='call'&&s.e.f!=='input'?s.e.f:null;
+        t=fr?'La funzione legge un dato':'Il main legge un dato';
+        text='<code>input()</code> legge dalla tastiera il testo <code>'+esc(repr(ctx.lastInput))+'</code>'+(w?', <code>'+w+'()</code> lo trasforma in numero':'')+' e il valore è salvato nella variabile <code>'+esc(s.name)+'</code> = <b>'+esc(repr(v))+'</b>.'+(fr?' Questa variabile nasce nello spazio di memoria di <code>'+esc(fr.name)+'</code> e il main non la vede.':'')}
+      else{
+        var sub=substitute(s.e,ctx);t=s.k==='aug'?'Aggiornamento':'Calcolo e assegnazione';
+        text='Python calcola <code>'+esc(s.e.src)+'</code>'+(sub&&sub!==s.e.src?' → <code>'+esc(sub)+'</code>':'')+' e ottiene <b>'+esc(repr(v))+'</b>: lo salva nella variabile <code>'+esc(s.name)+'</code>'+(fr?' (locale a '+where+')':'')+'.'}
+      snap(ctx,{hi:s.line,t:t,text:text});return null}
+    case 'expr':{
+      v=ev(s.e,ctx);
+      if(ctx.lastPrintNode===s.e){
+        snap(ctx,{hi:s.line,t:'Stampa sulla console',text:(ctx.callCount>before?'Dopo il ritorno della funzione, ':'')+'<code>print()</code> scrive <code>'+esc(ctx.lastPrint)+'</code> sulla console.'+(fr?' È solo testo sullo schermo: chi ha chiamato la funzione non riceve niente da qui, per quello serve <code>return</code>.':'')})}
+      else if(ctx.lastCallNode===s.e){
+        snap(ctx,{hi:s.line,t:v===null?'Nessun valore da ricevere':'Il valore ritornato va perso',
+          text:v===null?'La chiamata è un\'istruzione a sé e la funzione non restituisce niente: così si usa una procedura.'
+            :'La chiamata non assegna il risultato a nessuna variabile: il valore restituito, <b>'+esc(repr(v))+'</b>, viene scartato e non si potrà più usare.'})}
+      else snap(ctx,{hi:s.line,t:'Espressione',text:'Python valuta <code>'+esc(s.e.src)+'</code> e scarta il risultato.'});
+      return null}
+    case 'return':
+      v=s.e?ev(s.e,ctx):null;
+      return {ret:true,value:v,line:s.line,src:s.e?s.e.src:'',bare:!s.e};
+    case 'if':{
+      for(var i=0;i<s.branches.length;i++){
+        var b=s.branches[i],c=truthy(ev(b.cond,ctx));
+        snap(ctx,{hi:b.line,t:'Condizione '+(c?'vera':'falsa'),text:'Python valuta <code>'+esc(b.cond.src)+'</code> e ottiene <b>'+(c?'True':'False')+'</b>: '+(c?'esegue il blocco indentato.':'salta il blocco.')});
+        if(c)return execBlock(b.body,ctx)}
+      return s.orelse?execBlock(s.orelse,ctx):null}
+  }
+  return null;
+}
+function explainError(ctx,e){
+  var x=e.extra||{};
+  switch(e.type){
+    case 'NameError':{
+      var nm=x.name,fn=ctx.pastLocals[nm],pf=null;
+      ctx.globals.forEach(function(g){if(isFnV(g)&&g.params.indexOf(nm)>=0)pf=g.name});
+      if(fn)return '<code>'+esc(nm)+'</code> è una variabile locale di <code>'+esc(fn)+'</code>: esiste solo mentre la funzione è in esecuzione e sparisce quando termina. Chi chiama la funzione può usare solo le proprie variabili.';
+      if(pf)return '<code>'+esc(nm)+'</code> è un parametro di <code>'+esc(pf)+'</code>: esiste solo dentro la funzione, durante la chiamata.';
+      return 'Nel programma non esiste nessuna variabile chiamata <code>'+esc(nm)+'</code>. Controlla di averla creata prima di usarla e di aver scritto bene il nome.'}
+    case 'UnboundLocalError':return 'In <code>'+esc(x.fn)+'</code> la variabile <code>'+esc(x.name)+'</code> viene usata prima di ricevere un valore. Le istruzioni si eseguono dall\'alto verso il basso: dopo un <code>return</code> la funzione finisce e le righe successive non vengono mai eseguite.';
+    case 'TypeError':if(x.argc)return 'La funzione <code>'+esc(x.fn.name)+'</code> dichiara '+x.fn.params.length+' parametr'+(x.fn.params.length===1?'o':'i')+(x.fn.params.length?' ('+esc(x.fn.params.join(', '))+')':'')+' ma la chiamata passa '+x.na+' argoment'+(x.na===1?'o':'i')+'. Il numero di argomenti deve coincidere con il numero di parametri.';
+      return 'Si sta usando un\'operazione tra tipi di dato incompatibili.';
+    case 'ZeroDivisionError':return 'Non si può dividere per zero. Controlla i valori digitati e il calcolo.';
+    case 'ValueError':return 'Il testo digitato non si può convertire in numero. Controlla i valori nel campo «Dati digitati».';
+    case 'EOFError':return 'Il programma chiede più dati di quelli inseriti nel campo «Dati digitati».';
+    case 'RecursionError':return 'La funzione si richiama senza mai fermarsi.';
+    case 'SyntaxError':case 'IndentationError':return x.unsupported?'Questa istruzione è valida in Python ma questo simulatore non la gestisce.':'Python non riesce a leggere questa riga. Controlla parentesi, virgolette, due punti e rientri.';
+  }
+  return 'Python interrompe il programma.';
+}
+function run(funcSrc,mainSrc,inputs,silent){
+  var ctx={steps:[],con:[],pending:'',globals:new Map(),stack:[],inputs:inputs.slice(),calls:[],mainPrints:[],fnPrints:0,globalReads:[],gseen:{},notes:[],pastLocals:{},callCount:0,silent:!!silent,error:null,firstFn:null,nF:funcSrc.split('\n').length};
+  function fail(e){
+    if(!(e instanceof PyErr))throw e;
+    ctx.error=e;ctx.con.push({k:'err',text:e.type+': '+e.msg});
+    snap(ctx,{hi:e.line,error:e.type,t:'Errore: '+e.type,text:explainError(ctx,e)})}
+  try{var prog=new Parser(funcSrc+'\n'+mainSrc,1).program();execBlock(prog,ctx);
+    if(ctx.pending){ctx.con.push({k:'out',text:ctx.pending});ctx.pending=''}
+    snap(ctx,{t:'Fine del programma',text:'Il programma è terminato. Puoi tornare indietro con i pulsanti oppure modificare il codice.'})}
+  catch(e){fail(e)}
+  return ctx;
+}
+
+/* ================= esempi, scenari, generazione del codice ================= */
+var PRESETS={
+  quadrato:{label:'Area del quadrato',fname:'area_q',res:'area',cap:'a',expr:'l * l',
+    vars:[{n:'l',m:'lato',val:'5',pr:'Misura del lato: '}],
+    fMsg:'Il quadrato di lato {l} ha area {area}',mMsg:'Il quadrato di lato {lato} ha area {a}'},
+  rettangolo:{label:'Area del rettangolo',fname:'area_r',res:'area',cap:'a',expr:'b * h',
+    vars:[{n:'b',m:'base',val:'6',pr:'Base: '},{n:'h',m:'altezza',val:'4',pr:'Altezza: '}],
+    fMsg:'Il rettangolo {b} x {h} ha area {area}',mMsg:'Il rettangolo {base} x {altezza} ha area {a}'},
+  somma:{label:'Somma di due numeri',fname:'somma',res:'totale',cap:'s',expr:'x + y',
+    vars:[{n:'x',m:'n1',val:'12',pr:'Primo numero: '},{n:'y',m:'n2',val:'30',pr:'Secondo numero: '}],
+    fMsg:'{x} + {y} = {totale}',mMsg:'{n1} + {n2} = {s}'},
+  differenza:{label:'Differenza di due numeri',fname:'differenza',res:'diff',cap:'d',expr:'x - y',
+    vars:[{n:'x',m:'maggiore',val:'30',pr:'Numero maggiore: '},{n:'y',m:'minore',val:'12',pr:'Numero minore: '}],
+    fMsg:'{x} - {y} = {diff}',mMsg:'{maggiore} - {minore} = {d}'},
+  media:{label:'Media di tre voti',fname:'media',res:'risultato',cap:'m',expr:'(v1 + v2 + v3) / 3',
+    vars:[{n:'v1',m:'voto1',val:'7',pr:'Primo voto: '},{n:'v2',m:'voto2',val:'8',pr:'Secondo voto: '},{n:'v3',m:'voto3',val:'6',pr:'Terzo voto: '}],
+    fMsg:'La media di {v1}, {v2}, {v3} è {risultato}',mMsg:'La media di {voto1}, {voto2}, {voto3} è {m}'}
+};
+function names(P,k){return P.vars.map(function(v){return v[k]})}
+function code(P,mode){
+  var fn=P.fname,ps=names(P,'n').join(', '),ms=names(P,'m'),
+    readM=P.vars.map(function(v){return v.m+' = float(input("'+v.pr+'"))'}),
+    readF=P.vars.map(function(v){return '    '+v.n+' = float(input("'+v.pr+'"))'}),
+    calc='    '+P.res+' = '+P.expr,fprint='    print(f"'+P.fMsg+'")',mprint='print(f"'+P.mMsg+'")',
+    def='def '+fn+'('+ps+'):',ret='    return '+P.res,
+    callA=function(a){return P.cap+' = '+fn+'('+a.join(', ')+')'},
+    F,M;
+  switch(mode){
+    case 'noparam':F=['def '+fn+'():'].concat(readF,[calc,fprint]);M=[fn+'()'];break;
+    case 'procparam':F=[def,calc,fprint];M=readM.concat([fn+'('+ms.join(', ')+')']);break;
+    case 'func':F=[def,calc,ret];M=readM.concat([callA(ms),mprint]);break;
+    case 'noreturn':F=[def,calc];M=readM.concat([callA(ms),mprint]);break;
+    case 'missing':F=[def,calc,ret];M=readM.concat([callA([]),mprint]);break;
+    case 'extra':F=[def,calc,ret];M=readM.concat([callA(ms.concat(['0'])),mprint]);break;
+    case 'swapped':F=[def,calc,ret];M=readM.concat([callA(ms.slice().reverse()),mprint]);break;
+    case 'printonly':F=[def,calc,fprint];M=readM.concat([callA(ms),mprint]);break;
+    case 'early':F=[def,ret,calc];M=readM.concat([callA(ms),mprint]);break;
+    case 'local':
+      F=['def '+fn+'():'].concat(readF,[calc,ret]);
+      M=[callA([]),'print(f"'+P.mMsg.replace(/\{(\w+)\}/g,function(x,n){var v=P.vars.filter(function(w){return w.m===n})[0];return v?'{'+v.n+'}':x})+'")'];break;
+    case 'globals':
+      F=[def,'    '+P.res+' = '+P.expr.replace(/[A-Za-z_]\w*/g,function(n){var v=P.vars.filter(function(w){return w.n===n})[0];return v?v.m:n}),ret];
+      M=readM.concat([callA(ms),mprint]);break;
+  }
+  return {f:F.join('\n'),m:M.join('\n')};
+}
+var SCEN=[
+  {label:'Procedura senza parametri',mode:'noparam',note:'Il main non passa niente e non riceve niente. La funzione fa tutto da sola, anche chiedere i dati.'},
+  {label:'Procedura con parametri',mode:'procparam',note:'Il main legge i dati e li passa. La funzione li usa e stampa il risultato, ma al main non torna nulla.'},
+  {label:'Funzione con parametri e return',mode:'func',note:'I dati entrano dai parametri e il risultato esce con return. Il main decide cosa farne.'},
+  {label:'Return dimenticato',mode:'noreturn',bug:true,note:'La funzione calcola il risultato ma non lo manda fuori: il main salva e stampa None.',
+    goal:'Obiettivo: il main deve stampare l\'area calcolata, non None.',
+    hints:function(P){return ['Guarda cosa vale la variabile del main dopo la chiamata. Da dove dovrebbe arrivare quel valore?',
+      'La funzione calcola `'+P.res+'` ma non lo manda fuori. Quale istruzione consegna un valore a chi ha chiamato la funzione?',
+      'Aggiungi come ultima riga della funzione: `return '+P.res+'`.']},
+    lesson:'Senza return la funzione restituisce None. Con return il valore esce dalla funzione e il main lo può salvare in una sua variabile.'},
+  {label:'Argomenti mancanti',mode:'missing',bug:true,note:'La funzione ha parametri ma la chiamata non passa nulla. Python segnala un TypeError.',
+    goal:'Obiettivo: far funzionare la chiamata e stampare l\'area.',
+    hints:function(P){return ['Leggi l\'errore nella console: confronta quanti argomenti servono e quanti ne passa la chiamata.',
+      'Guarda la riga della chiamata nel main: tra le parentesi manca qualcosa. Quanti parametri dichiara la funzione?',
+      'Scrivi tra le parentesi gli argomenti: `'+P.fname+'('+names(P,'m').join(', ')+')`.']},
+    lesson:'Il numero di argomenti nella chiamata deve coincidere con il numero di parametri della funzione.'},
+  {label:'Variabile locale nel main',mode:'local',bug:true,note:'I dati letti dentro la funzione esistono solo lì. Il main non può usarli: NameError.',
+    goal:'Obiettivo: il main deve stampare l\'area usando solo le proprie variabili.',
+    hints:function(P){return ['L\'errore dice che un nome non esiste. In quale spazio di memoria è stata creata quella variabile?',
+      'Una variabile creata dentro la funzione sparisce quando la funzione termina e il main non la vede. Come può il main avere il dato?',
+      'Leggi i dati nel main con `input()` e passali alla funzione come parametri: `'+P.fname+'('+names(P,'m').join(', ')+')`. Poi usa nel messaggio i nomi del main.']},
+    lesson:'Le variabili create dentro una funzione sono locali. Un dato entra con un parametro ed esce con return.'},
+  {label:'Print al posto di return',mode:'printonly',bug:true,note:'La funzione stampa l\'area, ma al main non torna niente: il main salva e stampa None.',
+    goal:'Obiettivo: il main deve ricevere l\'area dalla funzione e stamparla, non None.',
+    hints:function(P){return ['Nella console la funzione mostra l\'area, ma il main stampa None. Il main ha ricevuto qualcosa?',
+      '`print()` mostra un valore sullo schermo, non lo consegna a nessuno. Quale istruzione lo consegna a chi ha chiamato la funzione?',
+      'Aggiungi come ultima riga della funzione: `return '+P.res+'`.']},
+    lesson:'print() mostra un valore all\'utente, return lo consegna a chi ha chiamato la funzione. Sono due cose diverse.'},
+  {label:'Argomento in più',mode:'extra',bug:true,note:'La chiamata passa più argomenti dei parametri dichiarati. Python segnala un TypeError.',
+    goal:'Obiettivo: far funzionare la chiamata e stampare l\'area.',
+    hints:function(P){return ['Leggi l\'errore: dice quanti argomenti accetta la funzione e quanti ne ha ricevuti.',
+      'Conta i parametri nella definizione e gli argomenti tra le parentesi della chiamata nel main.',
+      'Togli l\'argomento in più: `'+P.fname+'('+names(P,'m').join(', ')+')`.']},
+    lesson:'Gli argomenti della chiamata devono essere tanti quanti i parametri della funzione.'},
+  {label:'Argomenti in ordine sbagliato',mode:'swapped',preset:'differenza',bug:true,note:'Gli argomenti vanno ai parametri per posizione. Qui l\'ordine è invertito: nessun errore di Python, ma il risultato è sbagliato.',
+    goal:'Obiettivo: ogni valore deve arrivare nel parametro giusto, così il risultato è corretto.',
+    hints:function(P){return ['Python non segnala errori, ma il risultato è strano. Guarda nella memoria quale valore finisce in ciascun parametro.',
+      'I valori si copiano nei parametri in base alla posizione, non al nome. Controlla l\'ordine degli argomenti nella chiamata.',
+      'Scrivi gli argomenti nell\'ordine dei parametri: `'+P.fname+'('+names(P,'m').join(', ')+')`.']},
+    lesson:'Gli argomenti vanno ai parametri per posizione: il primo argomento nel primo parametro, il secondo nel secondo.'},
+  {label:'Funzione che usa variabili del main',mode:'globals',bug:true,note:'Il programma funziona, ma la funzione usa i nomi del main invece dei suoi parametri.',
+    goal:'Obiettivo: il programma funziona, ma la funzione deve usare solo i propri parametri.',
+    hints:function(P){return ['Guarda la nota nella spiegazione e la memoria: la funzione sta leggendo una variabile che non è sua.',
+      'Una funzione dovrebbe usare solo i suoi parametri e le sue variabili locali. Il parametro riceve una copia del valore: usalo.',
+      'Nel calcolo scrivi `'+P.expr+'`, cioè i nomi dei parametri al posto dei nomi del main.']},
+    lesson:'Dentro la funzione si usano i parametri. Le variabili del main non vanno lette direttamente: i dati entrano con i parametri.'},
+  {label:'Return prima del calcolo',mode:'early',bug:true,note:'Il return è scritto prima del calcolo: la funzione finisce subito e il risultato non esiste ancora.',
+    goal:'Obiettivo: la funzione deve prima calcolare il risultato e poi restituirlo.',
+    hints:function(P){return ['Leggi l\'errore: dice che una variabile locale non ha ancora un valore.',
+      'Guarda l\'ordine delle righe nella funzione. Cosa succede quando Python incontra `return`?',
+      'Sposta `return '+P.res+'` come ultima riga della funzione, dopo il calcolo.']},
+    lesson:'return termina subito la funzione. Il calcolo va scritto prima e il return per ultimo.'}
+];
+
+/* ================= controllo della soluzione ================= */
+function parseInputs(t){return t.split(/[,;]+/).map(function(x){return x.trim()}).filter(function(x){return x.length})}
+function close(a,b){return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b))}
+function expectedFor(P,inputs){
+  var c=code(P,'func'),r=run(c.f,c.m,inputs,true);
+  return (r.error||!r.calls.length)?null:toNum(r.calls[0].ret);
+}
+function judge(res,exp){
+  var r=[];
+  if(exp===null)return {ok:false,reasons:['Controlla i valori digitati.']};
+  if(res.error)r.push('Il programma si ferma con un errore.');
+  else{
+    if(!res.calls.length)r.push('Il main non chiama nessuna funzione.');
+    else if(!res.calls.some(function(c){return isNumV(c.ret)&&close(toNum(c.ret),exp)}))
+      r.push(res.calls.every(function(c){return c.ret===null})?'La funzione non restituisce nessun valore (None).':'La funzione non restituisce il risultato atteso.');
+    var nums=(res.mainPrints.join(' ').match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)||[]).map(Number);
+    if(!nums.some(function(x){return close(x,exp)}))r.push('Il main non stampa il risultato corretto.');
+    if(res.globalReads.length)r.push('La funzione legge «'+res.globalReads[0].name+'» dal main invece di riceverla come parametro.');
+  }
+  return {ok:r.length===0,reasons:r};
+}
+
+/* ================= editor di codice ================= */
+var HLRE=/(f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')|(#.*$)|\b(def|return|if|elif|else|and|or|not|pass|True|False|None)\b|\b(print|input|float|int|str|round|abs|max|min|len|bool)\b|\b(\d+(?:\.\d+)?)\b/g;
+function hlCode(line){
+  var out='',last=0,m;HLRE.lastIndex=0;
+  while((m=HLRE.exec(line))){
+    out+=esc(line.slice(last,m.index));
+    out+='<span class="t-'+(m[1]?'s':m[2]?'c':m[3]?'k':m[4]?'b':'n')+'">'+esc(m[0])+'</span>';last=HLRE.lastIndex}
+  return out+esc(line.slice(last));
+}
+function makeEditor(host,label,onChange){
+  host.innerHTML='<pre class="hl" aria-hidden="true"></pre><textarea spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="'+esc(label)+'"></textarea>';
+  var hl=host.firstChild,ta=host.lastChild,marks={},escFlag=false;
+  function paint(){
+    var lines=ta.value.split('\n');
+    hl.innerHTML=lines.map(function(l,i){var c=marks[i+1];return '<div class="ln'+(c?' '+c:'')+'"><span class="no">'+(i+1)+'</span><span>'+hlCode(l)+'</span></div>'}).join('');
+    ta.style.height=(Math.max(lines.length,3)*22+8+30)+'px';
+    hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft}
+  function ins(t){if(!document.execCommand||!document.execCommand('insertText',false,t)){
+    ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}}
+  ta.addEventListener('input',function(){paint();onChange()});
+  ta.addEventListener('scroll',function(){hl.scrollTop=ta.scrollTop;hl.scrollLeft=ta.scrollLeft});
+  ta.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){escFlag=true;return}
+    if(e.key==='Tab'){
+      if(escFlag){escFlag=false;return}
+      e.preventDefault();
+      if(e.shiftKey){
+        var s=ta.selectionStart,ls=ta.value.lastIndexOf('\n',s-1)+1,k=/^ {0,4}/.exec(ta.value.slice(ls))[0].length;
+        if(k){ta.setRangeText('',ls,ls+k,'preserve');ta.setSelectionRange(Math.max(ls,s-k),Math.max(ls,s-k));ta.dispatchEvent(new Event('input',{bubbles:true}))}
+      }else ins('    ');
+      return}
+    escFlag=false;
+    if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+      var before=ta.value.slice(0,ta.selectionStart),line=before.slice(before.lastIndexOf('\n')+1),ind=/^ */.exec(line)[0];
+      if(/:\s*$/.test(line))ind+='    ';
+      e.preventDefault();ins('\n'+ind)}
+  });
+  return {get:function(){return ta.value},set:function(v){ta.value=v;paint()},mark:function(m){marks=m||{};paint()}};
+}
+
+/* ================= interfaccia ================= */
+var presetKey='quadrato',scenIdx=2,hintLevel=0,res=null,steps=[],idx=0,timer=null,exp=null,timerRun=null;
+var edF=makeEditor($('#edF'),'Codice della funzione',schedule),edM=makeEditor($('#edM'),'Codice del main',schedule);
+
+function schedule(){if(store&&SCEN[scenIdx].bug)att().started=true;clearTimeout(timerRun);timerRun=setTimeout(runNow,150)}
+function stopPlay(){if(timer){clearInterval(timer);timer=null}$('#bPlay').textContent='Riproduci'}
+function where(line){return line<=res.nF?'funzione, riga '+line:'main, riga '+(line-res.nF)}
+function runNow(){
+  var inputs=parseInputs($('#inputs').value);
+  res=run(edF.get(),edM.get(),inputs);steps=res.steps;idx=0;stopPlay();
+  exp=expectedFor(PRESETS[presetKey],inputs);
+  var syn=$('#syn'),e=res.error;
+  if(e&&(e.type==='SyntaxError'||e.type==='IndentationError')){syn.hidden=false;syn.textContent=e.type+': '+e.msg+' ('+where(e.line)+')'}
+  else syn.hidden=true;
+  updateKind();updateQuest();render();
+}
+function load(){
+  var P=PRESETS[presetKey],c=code(P,SCEN[scenIdx].mode);
+  edF.set(c.f);edM.set(c.m);
+  $('#inputs').value=P.vars.map(function(v){return v.val}).join(', ');
+  hintLevel=SCEN[scenIdx].bug?att().hints:0;freshIdx=-1;renderChips();runNow();
+}
+function updateKind(){
+  var k=$('#kind'),f=res.firstFn;
+  if(!f){k.textContent='Nessuna funzione chiamata';k.className='badge';return}
+  var np=f.params.length;
+  k.textContent=(f.hasRetVal?'Funzione':'Procedura')+' '+(np?'con '+np+' parametr'+(np>1?'i':'o'):'senza parametri')+' e '+(f.hasRetVal?'con':'senza')+' valore di ritorno';
+  k.className='badge '+(f.hasRetVal?'fun':'proc');
+}
+function updateQuest(){
+  var S=SCEN[scenIdx],q=$('#quest');
+  if(!S.bug){q.hidden=true;return}
+  q.hidden=false;
+  var j=judge(res,exp),hs=S.hints(PRESETS[presetKey]);
+  if(j.ok&&!store.done[scenIdx])award();
+  var d=store.done[scenIdx];
+  q.className='quest'+(j.ok?' ok':'');
+  $('#qStat').textContent=j.ok?'Corretto':'Da correggere';
+  $('#qGoal').textContent=S.goal;
+  $('#qWhy').innerHTML=j.ok?'':(d?'<b>Già completato</b> <span class="star">'+stars(d.stars)+'</span>. Rifarlo non dà altri XP. ':'')+'<b>Cosa manca.</b> '+esc(j.reasons.join(' '));
+  $('#qHints').innerHTML=j.ok?'<p><b>Ben fatto.</b> '+esc(S.lesson)+'</p><p><b>'+(freshIdx===scenIdx?'+'+d.xp+' XP':'Punteggio della prima risoluzione: '+d.xp+' XP')+'</b> <span class="star">'+stars(d.stars)+'</span> · aiuti usati: '+d.hints+'</p>'
+    :hs.slice(0,hintLevel).map(function(h,i){return '<p><b>Aiuto '+(i+1)+'.</b> '+rich(h)+(d?'':'')+'</p>'}).join('');
+  $('#qHint').disabled=j.ok||hintLevel>=hs.length;
+  $('#qHint').textContent=hintLevel?'Altro aiuto':'Suggerimento';
+}
+function render(){
+  var st=steps[idx],prev=idx>0?steps[idx-1]:null,mF={},mM={};
+  if(st.hi){var inF=st.hi<=res.nF;(inF?mF:mM)[inF?st.hi:st.hi-res.nF]=st.error?'err':'on'}
+  edF.mark(mF);edM.mark(mM);
+  var say=$('#say');say.className='say'+(st.error?' err':'');
+  $('#sayT').textContent=st.t;$('#sayP').innerHTML=st.text;
+  var pk={};
+  if(prev){prev.main.forEach(function(x){pk['m'+x.n+'='+x.r]=1});prev.frames.forEach(function(f,i){f.vars.forEach(function(x){pk['f'+i+x.n+'='+x.r]=1})})}
+  function vh(arr,pre){
+    if(!arr.length)return '<span class="empty">nessuna variabile</span>';
+    return arr.map(function(x){return '<span class="var'+(x.f?' fnv':'')+(pk[pre+x.n+'='+x.r]?'':' new')+'"><b>'+esc(x.n)+'</b><i>=</i><span>'+esc(x.r)+'</span></span>'}).join('')}
+  $('#varsMain').innerHTML=vh(st.main,'m');
+  $('#transit').innerHTML=st.transit?'<div class="tr '+st.transit.kind+'"><span class="arrow">'+(st.transit.dir==='down'?'↓':'↑')+'</span>'+st.transit.items.map(function(s){return '<span class="chipx">'+esc(s)+'</span>'}).join('')+'</div>':'<span class="idle-t">nessun dato in viaggio</span>';
+  $('#frames').innerHTML=st.frames.length?st.frames.map(function(f,i){
+    return '<div class="frame fn'+(f.state==='closing'?' closing':'')+'"><div class="fh">'+esc(f.sig)+'<span>'+(f.state==='closing'?'sta per terminare':'in esecuzione')+'</span></div><div class="vars">'+vh(f.vars,'f'+i)+'</div></div>'}).join('')
+    :'<div class="frame fn idle">Nessuna funzione in esecuzione: esiste solo la memoria del main.</div>';
+  $('#term').innerHTML=st.con.length?st.con.map(function(c){
+    return c.k==='in'?'<div><span class="pr">'+esc(c.prompt)+'</span><span class="ty">'+esc(c.val)+'</span></div>':c.k==='err'?'<div class="e">'+esc(c.text)+'</div>':'<div>'+esc(c.text)+'</div>'}).join(''):'<div class="dim">La console è vuota.</div>';
+  $('#count').textContent='Passo '+(idx+1)+' di '+steps.length;
+  $('#prog').style.width=(steps.length>1?idx/(steps.length-1)*100:100)+'%';
+  $('#bPrev').disabled=idx===0;$('#bReset').disabled=idx===0;$('#bNext').disabled=idx>=steps.length-1;
+}
+function renderChips(){
+  $('#presets').innerHTML=Object.keys(PRESETS).map(function(k){return '<button type="button" class="chip" data-p="'+k+'" aria-pressed="'+(k===presetKey)+'">'+esc(PRESETS[k].label)+'</button>'}).join('');
+  [['#scenarios',false],['#bugs',true]].forEach(function(g){
+    $(g[0]).innerHTML=SCEN.map(function(s,i){return !!s.bug===g[1]?'<button type="button" class="chip" data-s="'+i+'" aria-pressed="'+(i===scenIdx)+'">'+esc(s.label)+starsFor(i)+'</button>':''}).join('')});
+  $('#scNote').textContent=SCEN[scenIdx].note;
+}
+$('#presets').addEventListener('click',function(e){var b=e.target.closest('[data-p]');if(!b)return;presetKey=b.getAttribute('data-p');load()});
+function pickScenario(e){
+  var b=e.target.closest('[data-s]');if(!b)return;
+  var n=+b.getAttribute('data-s');
+  if(n===scenIdx&&SCEN[n].bug)return;
+  scenIdx=n;if(SCEN[n].preset)presetKey=SCEN[n].preset;load();
+}
+$('#scenarios').addEventListener('click',pickScenario);
+$('#bugs').addEventListener('click',pickScenario);
+$('#inputs').addEventListener('input',schedule);
+$('#bRestore').addEventListener('click',load);
+$('#qHint').addEventListener('click',function(){hintLevel++;var a=att();a.hints=Math.max(a.hints,hintLevel);save();updateQuest()});
+$('#bNext').addEventListener('click',function(){if(idx<steps.length-1){idx++;render()}});
+$('#bPrev').addEventListener('click',function(){if(idx>0){idx--;render()}});
+$('#bReset').addEventListener('click',function(){stopPlay();idx=0;render()});
+$('#bPlay').addEventListener('click',function(){
+  if(timer){stopPlay();return}
+  if(idx>=steps.length-1)idx=0;
+  render();$('#bPlay').textContent='Pausa';
+  timer=setInterval(function(){if(idx<steps.length-1){idx++;render()}if(idx>=steps.length-1)stopPlay()},1900);
+});
+document.addEventListener('keydown',function(e){
+  if(!$('#viewGame').hidden)return;
+  var tg=e.target&&e.target.tagName;
+  if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA'||tg==='BUTTON')return;
+  if(e.key==='ArrowRight'&&idx<steps.length-1){idx++;render()}
+  if(e.key==='ArrowLeft'&&idx>0){idx--;render()}
+});
+
+
+/* ================= GIOCA: costruisci la funzione nel labirinto ================= */
+var LAYOUTS={
+  A:{rows:['#############','#S....#.....#','#.###.#.###.#','#...........#','###.#####.###','#...........#','#.###.#.###.#','#.....#.....#','#############'],
+     slots:[[7,11],[1,9],[5,5],[1,5],[1,4],[1,8],[5,4],[5,6],[6,11]]},
+  B:{rows:['#############','#S....#.....#','#.###.#.###.#','#.#.......#.#','#.#.#####.#.#','#...#...#...#','#.#.#.#.#.#.#','#.#...#...#.#','#############'],
+     slots:[[7,11],[1,9],[5,5],[7,1],[1,5],[1,4],[1,8],[5,6]]}
+};
+function RW(r,c0,c1){var a=[],d=c0<=c1?1:-1;for(var c=c0;c!==c1+d;c+=d)a.push([r,c]);return a}
+var GHOSTS={A:[{route:RW(3,11,1),ph:0},{route:RW(7,1,5),ph:2}],B:[{route:RW(3,9,3),ph:0},{route:RW(7,7,9),ph:1}]};
+function gpos(g,m){var n=g.route.length,p=2*(n-1),i=(m+g.ph)%p;if(i>=n)i=p-i;return g.route[i]}
+function GL(title,layout,main,inputs,target,decoys,call,note){return {title:title,layout:layout,main:main.join('\n'),inputs:inputs,target:target,decoys:decoys,call:call,note:note}}
+var GLEVELS=[
+  GL('Funzione con return','A',['lato = float(input("Misura del lato: "))','a = area_q(lato)','print(f"Il quadrato di lato {lato} ha area {a}")'],'5',
+    ['def area_q(l):','    area = l * l','    return area'],
+    [['def area_q():','La chiamata passa un argomento, ma la funzione non ha nessun parametro.'],
+     ['    print(area)','print() mostra il valore ma non lo consegna al main: il main riceverebbe None.'],
+     ['    area = lato * lato','Dentro la funzione si usa il nome del parametro, non quello del main.'],
+     ['    return l','Restituisce il lato, non l\'area.']]),
+  GL('Procedura con parametri','B',['lato = float(input("Misura del lato: "))','area_q(lato)'],'5',
+    ['def area_q(l):','    area = l * l','    print(f"Il quadrato di lato {l} ha area {area}")'],
+    [['def area_q():','La chiamata passa un argomento: serve un parametro.'],
+     ['    return area','Il main non usa il valore restituito e nessuno stampa niente.'],
+     ['    print(f"Il quadrato di lato {lato} ha area {area}")','Legge «lato» dal main invece di usare il parametro: la funzione deve usare solo i suoi parametri.'],
+     ['    l = float(input("Misura del lato: "))','Il dato arriva già dal main con il parametro: non va chiesto di nuovo.']]),
+  GL('Procedura senza parametri','A',['area_q()'],'5',
+    ['def area_q():','    l = float(input("Misura del lato: "))','    area = l * l','    print(f"Il quadrato di lato {l} ha area {area}")'],
+    [['def area_q(l):','La chiamata non passa nessun argomento: un parametro obbligatorio provoca un errore.'],
+     ['    return area','Il main non usa il valore restituito: qui la funzione deve mostrare il risultato.'],
+     ['    area = lato * lato','«lato» non esiste: il main non ha letto nessun dato.'],
+     ['    l = input("Misura del lato: ")','input() restituisce testo: va trasformato in numero con float().']]),
+  GL('Due parametri','B',['base = float(input("Base: "))','altezza = float(input("Altezza: "))','a = area_r(base, altezza)','print(f"Il rettangolo {base} x {altezza} ha area {a}")'],'6, 4',
+    ['def area_r(b, h):','    area = b * h','    return area'],
+    [['def area_r(b):','La chiamata passa due argomenti: servono due parametri.'],
+     ['    area = b + h','Questa è la somma, non l\'area.'],
+     ['    print(area)','print() mostra il valore ma non lo consegna al main: il main riceverebbe None.'],
+     ['    area = base * altezza','Dentro la funzione si usano i nomi dei parametri, non quelli del main.']]),
+  GL('L\'ordine conta','A',['maggiore = float(input("Numero maggiore: "))','minore = float(input("Numero minore: "))','d = differenza(maggiore, minore)','print(f"{maggiore} - {minore} = {d}")'],'30, 12',
+    ['def differenza(x, y):','    diff = x - y','    return diff'],
+    [['    diff = y - x','L\'ordine è invertito: il primo argomento va nel primo parametro, quindi x è il maggiore.'],
+     ['def differenza(x):','La chiamata passa due argomenti: servono due parametri.'],
+     ['    print(diff)','print() mostra il valore ma non lo consegna al main: il main riceverebbe None.'],
+     ['    return x','Restituisce il primo numero, non la differenza.']]),
+  GL('Con una condizione','B',['a = float(input("Primo numero: "))','b = float(input("Secondo numero: "))','m = massimo(a, b)','print(f"Il maggiore è {m}")'],'4, 9',
+    ['def massimo(x, y):','    if x > y:','        return x','    return y'],
+    [['    if x < y:','Con questa condizione la funzione restituirebbe il minore.'],
+     ['def massimo(x):','La chiamata passa due argomenti: servono due parametri.'],
+     ['        print(x)','print() mostra il valore ma non lo consegna al main.'],
+     ['    return x + y','Restituisce la somma, non il maggiore.']]),
+  GL('Due return','B',['voto = float(input("Voto: "))','r = esito(voto)','print(f"Voto {voto}: {r}")'],'5',
+    ['def esito(v):','    if v >= 6:','        return "promosso"','    return "bocciato"'],
+    [['    if v > 6:','Con > il voto 6 risulterebbe bocciato: serve >=.'],
+     ['        print("promosso")','print() mostra il testo ma non lo consegna al main.'],
+     ['def esito():','La chiamata passa un argomento: serve un parametro.'],
+     ['        return promosso','Senza virgolette, promosso sarebbe il nome di una variabile che non esiste.']],
+    'esito','Qui la funzione ha due return: il primo si esegue solo se la condizione è vera, altrimenti si arriva al secondo.'),
+  GL('Tre return','A',['n = float(input("Numero: "))','s = segno(n)','print(f"Il segno è {s}")'],'-4',
+    ['def segno(x):','    if x > 0:','        return "positivo"','    if x < 0:','        return "negativo"','    return "zero"'],
+    [['def segno():','La chiamata passa un argomento: serve un parametro.'],
+     ['    print("zero")','print() mostra il testo ma non lo consegna al main.'],
+     ['        return x','Restituisce il numero, non la scritta che indica il segno.']],
+    'segno','Con più return, appena se ne esegue uno la funzione finisce e le righe dopo non vengono eseguite.'),
+  GL('Una funzione ne chiama un\'altra','B',['lato = float(input("Lato del cubo: "))','a = area_cubo(lato)','print(f"Il cubo di lato {lato} ha area {a}")'],'3',
+    ['def quadrato(x):','    return x * x','def area_cubo(l):','    return 6 * quadrato(l)'],
+    [['def quadrato():','area_cubo chiama quadrato con un argomento: serve un parametro.'],
+     ['    return 6 * l * l','Funziona, ma non usa la funzione quadrato: qui bisogna chiamarla.'],
+     ['    return 6 * quadrato','Mancano le parentesi con l\'argomento: così si nomina la funzione ma non la si chiama.'],
+     ['    return x * 2','È il doppio, non il quadrato.']],
+    'area_cubo','Due funzioni: area_cubo chiama quadrato. Prima la funzione di base, poi quella che la usa.'),
+  GL('Due funzioni dal main','A',['lato = float(input("Lato: "))','a = area_q(lato)','p = perimetro_q(lato)','print(f"Area {a}, perimetro {p}")'],'5',
+    ['def area_q(l):','    return l * l','def perimetro_q(l):','    return 4 * l'],
+    [['    return 4 + l','È una somma: il perimetro è 4 volte il lato.'],
+     ['def perimetro_q():','La chiamata passa un argomento: serve un parametro.'],
+     ['    print(4 * l)','print() mostra il valore ma non lo consegna al main.'],
+     ['def area_q(l, p):','La chiamata area_q(lato) passa un solo argomento: serve un solo parametro.']],
+    'area_q|perimetro_q','Il main chiama due funzioni: scrivile nell\'ordine in cui il main le chiama.')
+];
+var HEROES=[
+ {id:'robot',name:'Robottino',svg:'<rect x="3" y="7" width="18" height="14" rx="5" fill="var(--arg)"/><circle cx="9" cy="14" r="2.6" fill="#fff"/><circle cx="15" cy="14" r="2.6" fill="#fff"/><circle cx="9.6" cy="14.3" r="1.1" fill="#161B27"/><circle cx="15.6" cy="14.3" r="1.1" fill="#161B27"/><rect x="11" y="2.5" width="2" height="4.5" fill="var(--arg)"/><circle cx="12" cy="2.6" r="1.8" fill="var(--ret)"/>'},
+ {id:'robotf',name:'Robottina',svg:'<rect x="3" y="7" width="18" height="14" rx="5" fill="#D9468F"/><circle cx="9" cy="14" r="2.6" fill="#fff"/><circle cx="15" cy="14" r="2.6" fill="#fff"/><circle cx="9.6" cy="14.3" r="1.1" fill="#161B27"/><circle cx="15.6" cy="14.3" r="1.1" fill="#161B27"/><path d="M5.8 11.2 L7.4 12 M18.2 11.2 L16.6 12" stroke="#161B27" stroke-width="1" stroke-linecap="round"/><rect x="11" y="3.5" width="2" height="3.5" fill="#D9468F"/><path d="M12 5 L8 2.5 L8 7 Z M12 5 L16 2.5 L16 7 Z" fill="#F7B6D6" stroke="#D9468F" stroke-width=".6"/><path d="M9.5 18.5 Q12 20.3 14.5 18.5" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/>'},
+ {id:'elfo',name:'Elfo',svg:'<path d="M4 11 L1.5 8.5 L7 8.5 Z M20 11 L22.5 8.5 L17 8.5 Z" fill="#F2C9A0"/><circle cx="12" cy="12" r="6.5" fill="#F2C9A0"/><path d="M5.2 10 L12 1.5 L18.8 10 Q12 7.8 5.2 10 Z" fill="#2E9E5B"/><circle cx="12" cy="2" r="1.2" fill="var(--ret)"/><circle cx="9.6" cy="12.5" r="1.1" fill="#161B27"/><circle cx="14.4" cy="12.5" r="1.1" fill="#161B27"/><path d="M10 15.5 Q12 17 14 15.5" stroke="#161B27" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M6 23 Q6 18.5 12 18.5 Q18 18.5 18 23 Z" fill="#2E9E5B"/>'},
+ {id:'guerriero',name:'Guerriero',svg:'<path d="M5 12 Q5 3.5 12 3.5 Q19 3.5 19 12 L19 14 L5 14 Z" fill="#8892A6"/><path d="M12 3.5 Q9 0.5 12 0.5 Q15 0.5 12 3.5" fill="#D64545"/><rect x="7" y="10" width="10" height="4" rx="1" fill="#161B27"/><circle cx="10" cy="12" r=".9" fill="#fff"/><circle cx="14" cy="12" r=".9" fill="#fff"/><rect x="11.4" y="3.5" width="1.2" height="6" fill="#6B7487"/><path d="M5 23 L5 18 Q12 15.5 19 18 L19 23 Z" fill="#8892A6"/><path d="M19 15 L23 15.5 L22.5 20 Q21 22 19.5 20 Z" fill="var(--arg)" stroke="#fff" stroke-width=".6"/>'},
+ {id:'maga',name:'Maga',svg:'<path d="M12 0.8 L18.5 10 L5.5 10 Z" fill="#7B4FD1"/><rect x="3.5" y="9" width="17" height="2" rx="1" fill="#5B34A8"/><path d="M12 3.5 L12.6 5 L14.2 5.1 L13 6.1 L13.4 7.6 L12 6.8 L10.6 7.6 L11 6.1 L9.8 5.1 L11.4 5 Z" fill="var(--ret)"/><circle cx="12" cy="14" r="4" fill="#F2C9A0"/><circle cx="10.4" cy="14" r=".9" fill="#161B27"/><circle cx="13.6" cy="14" r=".9" fill="#161B27"/><path d="M11 16 Q12 16.9 13 16" stroke="#161B27" stroke-width=".8" fill="none" stroke-linecap="round"/><path d="M6 23 Q6 18.5 12 18.5 Q18 18.5 18 23 Z" fill="#7B4FD1"/>'},
+ {id:'pirata',name:'Pirata',svg:'<path d="M3 9 Q12 -1 21 9 Z" fill="#161B27"/><circle cx="12" cy="4.4" r="1" fill="#fff"/><path d="M10.6 6.2 H13.4 M12 5 V7.4" stroke="#fff" stroke-width=".5"/><circle cx="12" cy="13" r="5.5" fill="#F2C9A0"/><rect x="7.7" y="11" width="4.2" height="3.2" rx="1.2" fill="#161B27"/><path d="M6 11 L11 10.2" stroke="#161B27" stroke-width=".8"/><circle cx="14.6" cy="12.4" r="1" fill="#161B27"/><path d="M9.5 16.6 Q12 18.4 14.5 16.6" stroke="#161B27" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M6 23 Q6 19 12 19 Q18 19 18 23 Z" fill="#D64545"/>'},
+ {id:'astro',name:'Astronauta',svg:'<circle cx="12" cy="11" r="8" fill="#E9EDF5" stroke="#8892A6" stroke-width="1"/><rect x="6.8" y="7.4" width="10.4" height="7.4" rx="3.6" fill="#1B2A55"/><path d="M8.4 9.2 Q10 8.2 11.4 8.8" stroke="#86A8FF" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M5 23 Q5 18.5 12 18.5 Q19 18.5 19 23 Z" fill="#E9EDF5" stroke="#8892A6" stroke-width="1"/><circle cx="12" cy="21" r="1.2" fill="#D64545"/>'},
+ {id:'gatto',name:'Gattino',svg:'<path d="M4.5 10 L5 2.5 L10 6.2 Z M19.5 10 L19 2.5 L14 6.2 Z" fill="#F29A3C"/><path d="M5.8 8 L6 4.8 L8.2 6.6 Z M18.2 8 L18 4.8 L15.8 6.6 Z" fill="#F7B6D6"/><ellipse cx="12" cy="13" rx="8" ry="7" fill="#F29A3C"/><circle cx="9" cy="12" r="1.3" fill="#161B27"/><circle cx="15" cy="12" r="1.3" fill="#161B27"/><path d="M11 15 L13 15 L12 16.2 Z" fill="#D9468F"/><path d="M12 16.2 Q10.8 17.8 9.6 17.2 M12 16.2 Q13.2 17.8 14.4 17.2" stroke="#161B27" stroke-width=".8" fill="none" stroke-linecap="round"/><path d="M2.5 14 L7 14.6 M2.8 16.6 L7 15.8 M21.5 14 L17 14.6 M21.2 16.6 L17 15.8" stroke="#161B27" stroke-width=".6" stroke-linecap="round"/>'},
+ {id:'drago',name:'Draghetto',svg:'<path d="M8 6 L9 1.5 L11 5 Z M16 6 L15 1.5 L13 5 Z" fill="#F0B24A"/><path d="M12 4 L13.2 1.5 L14 4.2 Z" fill="#F0B24A"/><path d="M3 12 Q3 4.5 12 4.5 Q21 4.5 21 12 Q21 20 12 20 Q3 20 3 12 Z" fill="#2E9E5B"/><ellipse cx="12" cy="15.5" rx="5.5" ry="3.8" fill="#8FD6A8"/><circle cx="11" cy="15.4" r=".7" fill="#161B27"/><circle cx="13" cy="15.4" r=".7" fill="#161B27"/><circle cx="8.2" cy="10.5" r="1.7" fill="#fff"/><circle cx="15.8" cy="10.5" r="1.7" fill="#fff"/><circle cx="8.5" cy="10.7" r=".9" fill="#161B27"/><circle cx="16.1" cy="10.7" r=".9" fill="#161B27"/>'},
+ {id:'alieno',name:'Alieno',svg:'<path d="M12 2 V5" stroke="#6FD39B" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="2" r="1.4" fill="#F0B24A"/><path d="M12 4.5 Q21 4.5 20 13 Q18.5 20.5 12 20.5 Q5.5 20.5 4 13 Q3 4.5 12 4.5 Z" fill="#6FD39B"/><ellipse cx="8.6" cy="12" rx="2.4" ry="3.2" fill="#161B27" transform="rotate(-18 8.6 12)"/><ellipse cx="15.4" cy="12" rx="2.4" ry="3.2" fill="#161B27" transform="rotate(18 15.4 12)"/><circle cx="8" cy="11" r=".7" fill="#fff"/><circle cx="14.8" cy="11" r=".7" fill="#fff"/><path d="M10.6 17 Q12 17.9 13.4 17" stroke="#161B27" stroke-width=".9" fill="none" stroke-linecap="round"/>'},
+ {id:'fata',name:'Fata',svg:'<path d="M3 5 Q9 4 11 12 Q5 14 3 5 Z M21 5 Q15 4 13 12 Q19 14 21 5 Z" fill="#BFE3FF" stroke="#86A8FF" stroke-width=".7"/><circle cx="12" cy="10" r="4.3" fill="#F2C9A0"/><path d="M7.5 9.5 Q8 4.6 12 4.6 Q16 4.6 16.5 9.5 Q12 7 7.5 9.5 Z" fill="#E0559A"/><circle cx="10.4" cy="10.4" r=".8" fill="#161B27"/><circle cx="13.6" cy="10.4" r=".8" fill="#161B27"/><path d="M11 12.4 Q12 13.2 13 12.4" stroke="#161B27" stroke-width=".7" fill="none" stroke-linecap="round"/><path d="M7.5 23 L9.5 14.8 H14.5 L16.5 23 Z" fill="#E0559A"/><path d="M19 2 L19.6 3.6 L21.2 3.8 L20 4.9 L20.4 6.4 L19 5.6 L17.6 6.4 L18 4.9 L16.8 3.8 L18.4 3.6 Z" fill="var(--ret)"/>'}
+];
+function heroSvg(id,label){var h=HEROES.filter(function(x){return x.id===id})[0]||HEROES[0];return '<svg viewBox="0 0 24 24" aria-label="'+esc(label||h.name)+'">'+h.svg+'</svg>'}
+var GK='simfunz.game.v1',gstore={stars:{},best:{}},G=null;
+try{var gs=JSON.parse(localStorage.getItem(GK));if(gs&&gs.stars&&gs.best)gstore=gs}catch(e){}
+function gsave(){try{localStorage.setItem(GK,JSON.stringify(gstore))}catch(e){}}
+function seeded(seed){var s=seed*9301+49297;return function(){s=(s*9301+49297)%233280;return s/233280}}
+function shuffle(a,rnd){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var solveT=null;
+function stopSolve(){if(solveT){clearInterval(solveT);solveT=null}}
+function gStart(i){
+  var L=GLEVELS[i],lay=LAYOUTS[L.layout],rnd=seeded(i+3),list=[];
+  L.target.forEach(function(t,k){list.push({t:t,k:k,ok:true})});
+  L.decoys.forEach(function(d){list.push({t:d[0],k:-1,ok:false,why:d[1]})});
+  list=shuffle(list,rnd);var slots=shuffle(lay.slots,rnd);
+  list.forEach(function(it,n){it.r=slots[n][0];it.c=slots[n][1];it.letter=String.fromCharCode(65+n);it.state='idle'});
+  stopSolve();$('#gquiz').hidden=true;
+  G={lv:i,steps:0,gm:0,items:list,r:1,c:1,next:0,score:0,pen:0,penal:{},collected:[],done:false,msg:{cls:'',html:gIntro(L)}};
+  gRender();
+}
+function gIntro(L){
+  return '<p>Raccogli le istruzioni della funzione nell\'ordine giusto. Ogni istruzione giusta al posto giusto vale +1. Sbagliata, o giusta ma fuori ordine, vale −1.</p>'
+    +(gstore.ghosts?'<p>Evita i bug: se ti toccano perdi 1 punto e torni alla partenza. Si muovono di un passo ogni due tuoi passi; con «Aspetta» fai passare un turno.</p>':'')
+    +(L.note?'<p>'+esc(L.note)+'</p>':'')}
+function nBug(i){return (i<4||i===5||i===7)?1:2}
+function gBugs(){return gstore.ghosts&&!G.solved?GHOSTS[GLEVELS[G.lv].layout].slice(0,nBug(G.lv)).map(function(g){return gpos(g,G.gm)}):[]}
+function gHit(){return gBugs().some(function(p){return p[0]===G.r&&p[1]===G.c})}
+function gTick(){
+  if(!gstore.ghosts)return;
+  var hit=gHit();G.steps++;
+  if(G.steps%2===0){G.gm++;hit=hit||gHit()}
+  if(hit){G.score--;G.pen++;G.r=1;G.c=1;gMsg('bad','<p><b>−1</b> · Un bug ti ha toccato: torni alla partenza. Le istruzioni già raccolte restano nella funzione.</p>')}
+}
+function gWait(){if(!G||G.done||G.solving||!gstore.ghosts)return;gMsg('warn','<p>Aspetti un turno: i bug si muovono.</p>');gTick();gRender()}
+function gStars(n){return n?' <span class="star">'+stars(n)+'</span>':''}
+function gRender(){
+  var L=GLEVELS[G.lv],lay=LAYOUTS[L.layout];
+  $('#glevels').innerHTML=GLEVELS.map(function(l,i){return '<button type="button" class="lvc" data-gl="'+i+'" aria-pressed="'+(i===G.lv)+'"><span class="n">LIVELLO '+(i+1)+'</span><span class="t">'+esc(l.title)+'</span><span class="s">'+(gstore.stars[i]?'<span class="star">'+stars(gstore.stars[i])+'</span>':'')+'</span></button>'}).join('');
+  $('#gheroes').innerHTML='<span class="lab">Personaggio</span>'+HEROES.map(function(x){return '<button type="button" class="hero" data-hero="'+x.id+'" aria-pressed="'+((gstore.hero||'robot')===x.id)+'">'+heroSvg(x.id)+x.name+'</button>'}).join('');
+  $('#gtitle').textContent='Livello '+(G.lv+1);
+  var fn=L.call||L.target[0].replace(/^def\s+(\w+).*$/,'$1'),callRe=new RegExp('('+fn+')\\(');
+  $('#gmain').innerHTML=L.main.split('\n').map(function(l,i){var call=callRe.test(l);return '<div class="ln'+(call?' on':'')+'"><span class="no">'+(i+1)+'</span><span>'+hlCode(l)+'</span></div>'}).join('');
+  var h='',bugs=gBugs();
+  $('#gGhosts').checked=!!gstore.ghosts;$('#dWait').hidden=!gstore.ghosts;
+  for(var r=0;r<lay.rows.length;r++)for(var c=0;c<lay.rows[r].length;c++){
+    var wall=lay.rows[r][c]==='#',inner='';
+    if(!wall){
+      if(r===G.r&&c===G.c)inner=heroSvg(gstore.hero||'robot','Il tuo personaggio');
+      else G.items.forEach(function(it){if(it.state==='idle'&&it.r===r&&it.c===c)inner='<span class="it">'+it.letter+'</span>'});
+      bugs.forEach(function(p){if(p[0]===r&&p[1]===c)inner='<svg viewBox="0 0 24 24" aria-label="Bug"><ellipse cx="12" cy="13" rx="7" ry="6" fill="var(--err)"/><circle cx="9.5" cy="11.5" r="2" fill="#fff"/><circle cx="14.5" cy="11.5" r="2" fill="#fff"/><circle cx="9.5" cy="11.8" r=".9" fill="#161B27"/><circle cx="14.5" cy="11.8" r=".9" fill="#161B27"/><path d="M8 7 L5 3 M16 7 L19 3 M6 15 L2 17 M18 15 L22 17 M7 18 L5 21 M17 18 L19 21" stroke="var(--err)" stroke-width="1.6" stroke-linecap="round"/></svg>'})}
+    h+='<div class="cell'+(wall?' wall':'')+'">'+inner+'</div>'}
+  $('#maze').innerHTML=h;
+  $('#gscore').textContent=Math.max(0,G.score);
+  var code=G.collected.map(function(it){return it.t});
+  $('#gfunc').innerHTML=code.length?code.map(function(l,i){return '<div class="ln"><span class="no">'+(i+1)+'</span><span>'+hlCode(l)+'</span></div>'}).join(''):'<div class="ln empty"><span class="no"></span><span>(vuota: raccogli la prima istruzione)</span></div>';
+  $('#gleg').innerHTML=G.items.map(function(it){return '<div class="li '+(it.state==='idle'?'':it.state)+'"><span class="b">'+it.letter+'</span><span class="t">'+esc(it.t)+'</span></div>'}).join('');
+  var m=$('#gmsg');m.className='gmsg '+G.msg.cls;m.innerHTML=G.msg.html;
+  $('#gNext').hidden=!(G.done&&G.lv<GLEVELS.length-1);
+}
+function gMsg(cls,html){G.msg={cls:cls,html:html}}
+function gCollect(it){
+  var L=GLEVELS[G.lv];
+  if(!it.ok){it.state='gone';G.score--;G.pen++;gMsg('bad','<p><b>−1</b> · Istruzione sbagliata. '+esc(it.why)+'</p>')}
+  else if(it.k===G.next){
+    it.state='done';G.next++;G.score++;G.collected.push(it);
+    if(G.next===L.target.length)gFinish();else gMsg('good','<p><b>+1</b> · Giusta, e nell\'ordine giusto.</p>')}
+  else if(!G.penal[it.letter]){G.penal[it.letter]=1;G.score--;G.pen++;gMsg('bad','<p><b>−1</b> · Istruzione giusta, ma nell\'ordine sbagliato. Resta nel labirinto: riprendila quando è il suo turno.</p>')}
+  else gMsg('warn','<p>Non è ancora il turno di questa istruzione. Nessun altro punto perso.</p>');
+}
+function gFinish(){
+  var L=GLEVELS[G.lv];G.done=true;
+  var r=run(L.target.join('\n'),L.main,parseInputs(L.inputs)),last=r.steps[r.steps.length-1];
+  var out=last.con.map(function(c){return c.k==='in'?c.prompt+c.val:c.text}).join('\n');
+  if(G.solved){G.solving=false;stopSolve();gMsg('good','<p><b>Soluzione mostrata.</b> Questo livello non assegna stelle: premi «Ricomincia il livello» per giocarlo tu.</p><p>Codice esatto della funzione:</p><pre>'+esc(L.target.join('\n'))+'</pre><p>Il main la chiama e il programma stampa:</p><pre>'+esc(out)+'</pre>');return}
+  var st=G.pen===0?3:G.pen<=2?2:1;
+  if(!gstore.stars[G.lv]||st>gstore.stars[G.lv])gstore.stars[G.lv]=st;
+  if(gstore.best[G.lv]===undefined||Math.max(0,G.score)>gstore.best[G.lv])gstore.best[G.lv]=Math.max(0,G.score);
+  gsave();
+  gMsg('good','<p><b>Livello completato!</b> <span class="star">'+stars(st)+'</span> · punteggio '+Math.max(0,G.score)+'</p><p>Il main chiama la tua funzione e il programma stampa:</p><pre>'+esc(out)+'</pre>');
+}
+function gMove(dr,dc,auto){
+  if(!G||G.done||(G.solving&&!auto))return;
+  var rows=LAYOUTS[GLEVELS[G.lv].layout].rows,nr=G.r+dr,nc=G.c+dc;
+  if(!rows[nr]||rows[nr][nc]!=='.'&&rows[nr][nc]!=='S')return;
+  G.r=nr;G.c=nc;
+  var it=G.items.filter(function(x){return x.state==='idle'&&x.r===nr&&x.c===nc})[0];
+  if(it)gCollect(it);
+  if(!G.done)gTick();
+  gRender();
+}
+$('#glevels').addEventListener('click',function(e){var b=e.target.closest('[data-gl]');if(b)gStart(+b.getAttribute('data-gl'))});
+$('#gheroes').addEventListener('click',function(e){var b=e.target.closest('[data-hero]');if(b){gstore.hero=b.getAttribute('data-hero');gsave();gRender()}});
+$('#gGhosts').addEventListener('change',function(e){gstore.ghosts=e.target.checked;gsave();gStart(G.lv)});
+$('#dWait').addEventListener('click',gWait);
+var QUIZ=[
+ {q:'Quanti bit formano 1 byte?',o:['8','4','16','10'],a:0},
+ {q:'Quale componente del computer esegue le istruzioni dei programmi?',o:['CPU','Monitor','Alimentatore','Scheda audio'],a:0},
+ {q:'Quanto vale in decimale il numero binario 101?',o:['5','3','6','7'],a:0},
+ {q:'Quale di queste memorie perde il suo contenuto quando si spegne il computer?',o:['RAM','SSD','Hard disk','Chiavetta USB'],a:0},
+ {q:'Come si scrive in binario il numero decimale 13?',o:['1101','1011','1110','1001'],a:0},
+ {q:'Quanti valori diversi si possono rappresentare con 3 bit?',o:['8','6','9','3'],a:0},
+ {q:'Quanto vale in decimale il numero esadecimale 1F?',o:['31','16','15','21'],a:0},
+ {q:'Un\'immagine di 100 × 100 pixel con 1 byte per pixel (senza compressione) quanti byte occupa?',o:['10 000','1 000','100','80 000'],a:0},
+ {q:'Quanto vale in decimale il numero binario 11111111?',o:['255','256','128','127'],a:0},
+ {q:'Qual è il numero minimo di bit per codificare 100 valori diversi (da 0 a 99)?',o:['7','6','8','10'],a:0}
+];
+function gShowQuiz(){
+  var Q=QUIZ[G.lv],order=Q.o.map(function(t,i){return {t:t,ok:i===Q.a}}).sort(function(){return Math.random()-.5}),box=$('#gquiz');
+  box.hidden=false;
+  box.innerHTML='<div class="qt">Domanda di informatica<span>Livello '+(G.lv+1)+' · rispondi bene per sbloccare la soluzione</span></div><p class="qq">'+esc(Q.q)+'</p><div class="qo">'
+    +order.map(function(o,i){return '<button type="button" data-o="'+i+'">'+esc(o.t)+'</button>'}).join('')+'</div><p class="qf" id="gqf"></p><div class="ctrl"><button class="btn primary" id="gSolveGo" type="button" disabled>▶ Mostra la soluzione</button></div>';
+  box.onclick=function(e){
+    var b=e.target.closest('[data-o]'),f=$('#gqf');
+    if(b&&!b.disabled){
+      var o=order[+b.getAttribute('data-o')];
+      if(o.ok){b.classList.add('yes');box.querySelectorAll('[data-o]').forEach(function(x){x.disabled=true});f.className='qf good';f.textContent='Esatto! Ora puoi vedere la soluzione.';$('#gSolveGo').disabled=false}
+      else{b.classList.add('no');b.disabled=true;f.className='qf bad';f.textContent='Non è la risposta giusta: riprova.'}
+      return}
+    if(e.target.id==='gSolveGo'&&!e.target.disabled){box.hidden=true;gSolve()}
+  };
+}
+function gSolve(){
+  gStart(G.lv);
+  var L=GLEVELS[G.lv],rows=LAYOUTS[L.layout].rows,R=rows.length,C=rows[0].length,pos=[1,1],moves=[];
+  for(var k=0;k<L.target.length;k++){
+    var tg=G.items.filter(function(x){return x.ok&&x.k===k})[0];
+    var blocked={};G.items.forEach(function(x){if(x!==tg)blocked[x.r+','+x.c]=1});
+    var prev={},q=[pos],seen={};seen[pos[0]+','+pos[1]]=1;
+    while(q.length){var p=q.shift();if(p[0]===tg.r&&p[1]===tg.c)break;
+      [[-1,0],[1,0],[0,-1],[0,1]].forEach(function(d){var nr=p[0]+d[0],nc=p[1]+d[1],key=nr+','+nc;
+        if(nr<0||nc<0||nr>=R||nc>=C||rows[nr][nc]==='#'||blocked[key]||seen[key])return;
+        seen[key]=1;prev[key]=[p,d];q.push([nr,nc])})}
+    var seg=[],cur=[tg.r,tg.c];
+    while(!(cur[0]===pos[0]&&cur[1]===pos[1])){var pv=prev[cur[0]+','+cur[1]];seg.unshift(pv[1]);cur=pv[0]}
+    moves=moves.concat(seg);pos=[tg.r,tg.c]}
+  G.solved=true;G.solving=true;
+  gMsg('',"<p>Guarda: il personaggio raccoglie le istruzioni giuste, una alla volta e nell'ordine corretto.</p>");gRender();
+  var n=0;solveT=setInterval(function(){
+    if(!G||!G.solving||n>=moves.length){stopSolve();return}
+    var m=moves[n++];gMove(m[0],m[1],true)},260);
+}
+$('#gSolve').addEventListener('click',function(){if(G&&!G.solving)gShowQuiz()});
+$('#gRestart').addEventListener('click',function(){gStart(G.lv)});
+$('#gNext').addEventListener('click',function(){gStart(G.lv+1)});
+[['#dUp',-1,0],['#dDn',1,0],['#dLf',0,-1],['#dRt',0,1]].forEach(function(d){$(d[0]).addEventListener('click',function(){gMove(d[1],d[2])})});
+document.addEventListener('keydown',function(e){
+  if($('#viewGame').hidden)return;
+  var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+  var k={ArrowUp:[-1,0],w:[-1,0],W:[-1,0],ArrowDown:[1,0],s:[1,0],S:[1,0],ArrowLeft:[0,-1],a:[0,-1],A:[0,-1],ArrowRight:[0,1],d:[0,1],D:[0,1]}[e.key];
+  if(k){e.preventDefault();gMove(k[0],k[1])}
+  else if(e.key===' '&&tg!=='BUTTON'){e.preventDefault();gWait()}
+});
+/* schede */
+function applyTab(){
+  var g=location.hash==='#gioca';
+  $('#viewEx').hidden=g;$('#viewGame').hidden=!g;
+  $('#tabEx').setAttribute('aria-selected',String(!g));$('#tabGame').setAttribute('aria-selected',String(g));
+  if(g&&!G)gStart(0);
+  if(g)stopPlay();
+}
+$('#tabEx').addEventListener('click',function(){location.hash='esercitati'});
+$('#tabGame').addEventListener('click',function(){location.hash='gioca'});
+window.addEventListener('hashchange',applyTab);
+
+/* ================= punteggio (salvato solo in questo browser) ================= */
+var KEY='simfunz.v1',store=null,freshIdx=-1,wipeTimer=null;
+var LEVELS=[[0,'Apprendista'],[200,'Programmatore'],[500,'Esperto'],[800,'Maestro delle funzioni']];
+function stars(n){return '★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n)}
+function starsFor(i){var d=store&&store.done[i];return d?' <span class="star">'+stars(d.stars)+'</span>':''}
+function att(){return store.att[scenIdx]||(store.att[scenIdx]={hints:0,ms:0,started:false})}
+function readStore(){
+  var o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  return o&&o.done&&o.att?o:{done:{},att:{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function award(){
+  var a=att(),secs=a.ms/1000,hints=a.hints;
+  var pen=secs<=180?0:Math.min(30,Math.ceil((secs-180)/60)*5),clean=hints===0&&secs<=180;
+  var xp=Math.max(20,100-25*hints-pen)+(clean?20:0),st=clean?3:hints<=1?2:1;
+  store.done[scenIdx]={xp:xp,stars:st,hints:hints};freshIdx=scenIdx;save();renderScore();renderChips();
+}
+function renderScore(){
+  var total=0,n=0,bugs=0;
+  SCEN.forEach(function(s,i){if(s.bug){bugs++;if(store.done[i]){n++;total+=store.done[i].xp}}});
+  var lv=LEVELS[0];LEVELS.forEach(function(l){if(total>=l[0])lv=l});
+  $('#lvl').textContent=lv[1];$('#xp').textContent=total+' XP';
+  $('#pbar').style.width=(n/bugs*100)+'%';
+  $('#pdone').textContent='Errori corretti: '+n+' su '+bugs;
+}
+$('#bWipe').addEventListener('click',function(){
+  var b=$('#bWipe');
+  if(wipeTimer){clearTimeout(wipeTimer);wipeTimer=null;store={done:{},att:{}};save();freshIdx=-1;b.textContent='Azzera i progressi';hintLevel=0;renderScore();renderChips();updateQuest();return}
+  b.textContent='Conferma: azzera tutto';
+  wipeTimer=setTimeout(function(){wipeTimer=null;b.textContent='Azzera i progressi'},4000);
+});
+var ticks=0;
+setInterval(function(){
+  if(document.hidden||!store||!SCEN[scenIdx].bug||store.done[scenIdx])return;
+  var a=att();if(!a.started)return;
+  a.ms+=1000;if(++ticks%10===0)save();
+},1000);
+store=readStore();renderScore();
+load();
+applyTab();
+})();
+</script>
+
+</body></html>
