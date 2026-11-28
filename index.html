@@ -207,13 +207,18 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-of
 .quiz .qo button.yes{background:var(--ok-soft);border-color:var(--ok);font-weight:700}
 .quiz .qf{margin:0;font-size:.88rem;min-height:1.2em}
 .quiz .qf.bad{color:var(--err)}.quiz .qf.good{color:var(--ok);font-weight:600}
+.foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--muted)}
+.foot b{color:var(--ink);font-family:var(--f-head)}
+.foot a{color:var(--arg);text-decoration:underline;text-underline-offset:2px}
+.foot .cc{display:inline-flex;align-items:center;gap:8px}
+.foot .ccb{font:700 .7rem var(--f-code);border:1px solid var(--muted);border-radius:4px;padding:1px 5px;letter-spacing:.04em;color:var(--ink)}
 .gopt{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
 </style>
 
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Chiamata di <span class="hl2">funzioni Python</span></h1>
+      <h1>Chiamata di <span class="hl2">Funzioni Python</span></h1>
       <p class="lead">Scrivi una funzione e il main che la chiama, poi guarda passo passo cosa passa dall'uno all'altra: i parametri che entrano e il valore che esce con <code>return</code>.</p>
     </div>
     <div class="legend" aria-label="Legenda colori">
@@ -322,6 +327,10 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-of
       </div>
     </div>
   </div>
+  <footer class="foot">
+    <span><b>FrancescoPicca@2026</b></span>
+    <span class="cc"><span class="ccb" aria-hidden="true">CC BY-NC</span><span>Licenza <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.it" target="_blank" rel="noopener">CC BY-NC · Attribuzione – Non Commerciale</a></span></span>
+  </footer>
 </div>
 <script>
 (function(){
