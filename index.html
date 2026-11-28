@@ -45,7 +45,8 @@ h2{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mu
 .k.arg{background:var(--arg)} .k.ret{background:var(--ret)}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 20px;align-items:start}
 @media (min-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:1360px){.grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr)}}
+@media (min-width:1120px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1480px){.grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,.9fr)}}
 .colh{padding-bottom:8px;border-bottom:2px solid var(--line)}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 .group{display:flex;flex-direction:column;gap:8px}
@@ -233,8 +234,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-of
   </div>
 
   <div class="grid" id="viewEx">
-    <section class="col" aria-label="Esempio e dati">
-      <h2 class="colh">Esempio e dati</h2>
+    <section class="col" aria-label="Esempi e scenari">
+      <h2 class="colh">Esempi e scenari</h2>
       <div class="score" aria-label="Il tuo punteggio">
         <div class="sh"><span class="lvl" id="lvl"></span><span class="xp" id="xp"></span></div>
         <div class="bar" aria-hidden="true"><i id="pbar"></i></div>
@@ -248,11 +249,6 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-of
         <div class="chips" id="bugs"></div>
         <p class="note" id="scNote"></p>
       </div>
-      <div class="group">
-        <h2>Dati digitati</h2>
-        <label for="inputs">Valori che digita l'utente, uno per ogni <code>input()</code>, separati da virgola</label>
-        <input id="inputs" class="mono" spellcheck="false">
-      </div>
       <p class="hint">Il simulatore capisce <code>def</code>, <code>return</code>, <code>if</code>/<code>elif</code>/<code>else</code>, <code>print</code>, <code>input</code>, <code>float</code>, <code>int</code>, <code>str</code>, <code>round</code>, <code>abs</code>, <code>max</code>, <code>min</code>, <code>len</code>, le operazioni aritmetiche e le f-string.</p>
     </section>
 
@@ -263,6 +259,15 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--arg);outline-of
       <div class="syn" id="syn" hidden></div>
       <div class="ctrl"><button class="btn" id="bRestore" type="button">Ripristina il codice di partenza</button></div>
       <p class="hint">Scrivi tu il codice. Tab inserisce 4 spazi; per uscire dall'editor con la tastiera premi Esc e poi Tab.</p>
+    </section>
+
+    <section class="col" aria-label="Dati digitati">
+      <h2 class="colh">Dati digitati</h2>
+      <div class="group">
+        <label for="inputs">Valori che digita l'utente, uno per ogni <code>input()</code>, separati da virgola</label>
+        <input id="inputs" class="mono" spellcheck="false">
+      </div>
+      <p class="hint">Sono i numeri che l'utente scriverebbe da tastiera quando il main esegue <code>input()</code>. Se il main ne chiama due, scrivi due valori: per esempio <code>5, 3</code>. Cambiali per vedere come cambia il risultato.</p>
     </section>
 
     <section class="col" aria-label="Esecuzione">
